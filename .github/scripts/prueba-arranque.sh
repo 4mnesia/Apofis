@@ -50,8 +50,11 @@ esperar_arranque() {
       echo "✔ Paper listo en ~$((i * 3)) s"
       return 0
     fi
-    if [ "$(docker compose ps -a --format '{{.State}}' mc)" = "exited" ]; then
-      echo "::error::El contenedor mc se detuvo durante el arranque"
+    # Con restart: unless-stopped, un fallo no deja el contenedor parado sino
+    # reiniciándose en bucle: cualquier reinicio durante el arranque es un fallo
+    if [ "$(docker inspect -f '{{.RestartCount}}' "$(docker compose ps -aq mc)")" -gt 0 ] \
+      || [ "$(docker compose ps -a --format '{{.State}}' mc)" = "exited" ]; then
+      echo "::error::El server falló al arrancar (el contenedor se detuvo o se reinició)"
       return 1
     fi
     sleep 3
