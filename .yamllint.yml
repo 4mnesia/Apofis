@@ -1,0 +1,16 @@
+extends: default
+
+ignore: |
+  data/
+  backups/
+  panel/data/
+
+rules:
+  document-start: disable
+  line-length: disable
+  truthy:
+    check-keys: false
+  # La plantilla de tarea deja "- [ ] " con un espacio final a propósito
+  trailing-spaces:
+    ignore: |
+      .github/ISSUE_TEMPLATE/tarea.yml

@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Los nombres de los jobs son los checks obligatorios del ruleset de main:
+# si se renombran, hay que actualizar el ruleset.
+jobs:
+  yaml:
+    name: yaml
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Instalar yamllint
+        run: pipx install yamllint==1.38.0
+      - name: Validar YAML
+        run: yamllint --strict .
+
+  compose:
+    name: compose
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Validar archivos de Compose
+        run: |
+          # La plantilla sirve de .env para comprobar que declara todas las variables
+          if [ -f .env.example ]; then cp .env.example .env; fi
+          found=false
+          for f in docker-compose.yml panel/docker-compose.yml; do
+            if [ -f "$f" ]; then
+              echo "Validando $f"
+              docker compose -f "$f" config --quiet
+              found=true
+            fi
+          done
+          if [ "$found" = false ]; then
+            echo "::notice::Todavía no hay archivos de Compose; nada que validar."
+          fi
+
+  secretos:
+    name: secretos
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e  # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_ENABLE_COMMENTS: false
