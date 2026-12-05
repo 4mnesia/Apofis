@@ -13,6 +13,7 @@ Servidor de **Minecraft Java Edition** con **Paper**, modo **survival con extras
 | Edición | Java | Mayor ecosistema de plugins |
 | Software del server | Paper | Mejor rendimiento que vanilla y admite plugins; los jugadores no instalan nada |
 | Estilo | Survival + protección, homes, tpa, economía | Típico de server de comunidad |
+| Reglas de juego | Difícil, PvP en todo el mundo salvo el spawn, sin `keepInventory`, sin borde | Decidido en #11; detalle en [CONFIGURACION.md](CONFIGURACION.md) §5 |
 | Jugadores | 5–15 simultáneos, con whitelist | Comunidad cerrada, no pública |
 | Hosting | PC dedicada en casa con Linux | Sin coste mensual; Linux consume menos que Windows |
 | Disponibilidad | Bajo demanda | Se enciende cuando se va a jugar |
@@ -77,7 +78,7 @@ Prioridad: **Debe** = imprescindible para lanzar · **Debería** = importante, p
 | RF-07 | Diagnóstico de lag (spark) | Debe |
 | RF-29 | Anti-xray activo (motor nativo de Paper) para evitar trampas de minería | Debe |
 | RF-08 | Economía básica y tiendas de jugadores (Vault + EssentialsX Economy + ChestShop o QuickShop) | Debería |
-| RF-09 | Mundo pregenerado en un radio acordado para evitar lag al explorar (Chunky) | Debería |
+| RF-09 | Pregenerar un radio central alrededor del spawn para evitar lag al explorar (Chunky). El mundo no tiene borde | Debería |
 | RF-10 | Mapa web del mundo (BlueMap o squaremap) | Podría |
 | RF-11 | Puente de chat con Discord (DiscordSRV) | Podría |
 
@@ -94,7 +95,7 @@ Prioridad: **Debe** = imprescindible para lanzar · **Debería** = importante, p
 | RF-18 | Encender la PC del server en remoto (Wake-on-LAN) | Debería |
 | RF-19 | Pausa automática del server cuando no hay jugadores conectados | Debería |
 | RF-27 | Panel web de gestión: encender/apagar el server, ver logs, abrir la consola y ver uso de recursos | Podría |
-| RF-28 | Comando `apofis` en la PC del admin con `status` (jugadores, TPS, RAM, último backup), `console`, `logs` y `backup` | Debe |
+| RF-28 | Comando `apofis` en la PC del admin con `status` (jugadores, TPS, RAM, tamaño del mundo, disco libre, último backup), `console`, `logs` y `backup` | Debe |
 
 ### 4.3 Flexibilidad (Docker)
 
@@ -210,6 +211,6 @@ Requisito (RF-14) ─► Issue (#12) ─► Rama (feat/12-backups) ─► PR (Cl
 **Pendientes antes de implementar**
 1. Especificaciones de la PC Linux, para compararlas con §6.
 2. Confirmar CGNAT: la IP WAN que muestra el router debe ser distinta de tu IP pública. Preguntar al ISP si ofrece IP pública y a qué coste.
-3. Reglas de juego: confirmar o cambiar las propuestas de §5 de [CONFIGURACION.md](CONFIGURACION.md) (issue #11).
+3. ✅ Reglas de juego: decididas el 2026-12-04 (§5 de [CONFIGURACION.md](CONFIGURACION.md)). Faltan las normas de convivencia (#11).
 4. Confirmar los plugins "Debería"/"Podría" (economía, mapa web, Discord).
 5. Nombre del server y dirección que usarán los jugadores.

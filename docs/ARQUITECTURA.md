@@ -74,7 +74,7 @@ Un script de PowerShell en la PC del admin (`scripts/apofis.ps1`) que habla con 
 |---|---|
 | `apofis start` | Si la PC no responde, la despierta con Wake-on-LAN (cuando RF-18 esté hecho); espera a SSH; ejecuta `docker compose up -d`; espera a que Paper esté listo y muestra el estado |
 | `apofis stop` | Avisa en el chat → guardado forzado → backup final → `docker compose down`. Con `-ApagarPC` también apaga la máquina |
-| `apofis status` | En línea o no, jugadores conectados, TPS, RAM y último backup |
+| `apofis status` | En línea o no, jugadores conectados, TPS, RAM, tamaño del mundo, disco libre y último backup |
 | `apofis console` | Consola RCON interactiva |
 | `apofis logs` | Logs del server en vivo |
 | `apofis backup` | Backup manual inmediato |

@@ -2,7 +2,7 @@
 
 Versión 0.1 · 2026-12-04 · Requisitos: [REQUISITOS.md](REQUISITOS.md) · Arquitectura: [ARQUITECTURA.md](ARQUITECTURA.md)
 
-Valores iniciales del server. Los **técnicos** son una propuesta razonada. Los **de juego** (§5) los decide el admin en [#11](https://github.com/4mnesia/Apofis/issues/11).
+Valores iniciales del server. Los **técnicos** son una propuesta razonada. Los **de juego** (§5) los decidió el admin el 2026-12-04 ([#11](https://github.com/4mnesia/Apofis/issues/11)).
 
 ## 1. Principios
 
@@ -51,21 +51,44 @@ En `config/paper-world-defaults.yml`. Ninguno cambia la mecánica del juego.
 
 **No se tocan de entrada:** implementación de redstone, rangos de despawn, límites de spawn ni tolvas. Cambian la mecánica; solo se ajustan si spark lo justifica y se acuerda en un issue.
 
-## 5. Juego — propuestas (se deciden en #11)
+## 5. Juego — decidido
 
-| Ajuste | Propuesta | Alternativas | Notas |
-|---|---|---|---|
-| `difficulty` | `normal` | `easy`, `hard` | `hard` permite morir de hambre y sube el daño |
-| `gamemode` / `hardcore` | `survival` / `false` | — | |
-| `pvp` | `false` | `true`; PvP por zonas más adelante | En un survival de comunidad evita conflictos |
-| `keepInventory` | `false` | `true` | Vanilla. `true` quita tensión pero ahorra frustraciones |
-| `playersSleepingPercentage` | `30` | `100` (vanilla) | Con 15 jugadores es imposible que duerman todos; con el 30 % bastan unos 5 |
-| `spawn-protection` | `0` + claim de admin en el spawn con GriefPrevention | `16` (defecto) | El claim es más flexible: se puede ampliar y dar permisos concretos |
-| Borde del mundo | Radio de 5.000 bloques (10.000 × 10.000) | 3.000–10.000 | Limita el tamaño en disco y lo que hay que pregenerar (RF-09). Estimación: 3–6 GB pregenerado; se mide en #13 |
-| Semilla | Aleatoria | Elegida por la comunidad | |
-| Nether y End | Activados | — | |
-| `motd` | `Apofis` | — | Texto en la lista de servers |
-| `player-idle-timeout` | `0` (no expulsar) | `30` min | Con whitelist no hace falta echar a los AFK; si spark muestra que sus chunks causan lag, se pone 30 |
+Decidido por el admin el 2026-12-04 ([#11](https://github.com/4mnesia/Apofis/issues/11)). Perfil: **survival exigente con PvP**.
+
+| Ajuste | Valor | Notas |
+|---|---|---|
+| `difficulty` | `hard` | Más daño, se puede morir de hambre y los zombis rompen puertas |
+| `gamemode` / `hardcore` | `survival` / `false` | Morir no expulsa del server |
+| `pvp` | `true` | PvP en todo el mundo, también dentro de los claims. Única excepción: el spawn |
+| `keepInventory` | `false` | Al morir se sueltan los objetos (vanilla) |
+| `playersSleepingPercentage` | `30` | Con 15 jugadores bastan unos 5 |
+| `spawn-protection` | `0` | El spawn se protege con un claim de admin de GriefPrevention (bloques y PvP) |
+| Borde del mundo | Sin borde | Ver consecuencias abajo |
+| Semilla | Aleatoria | |
+| Nether y End | Activados | Valor por defecto, no se discutió |
+| `motd` | `Apofis` | Valor por defecto, no se discutió |
+| `player-idle-timeout` | `0` (no expulsar) | Valor por defecto, no se discutió. Si spark muestra que los AFK causan lag, se pone 30 min |
+
+### PvP
+
+Se configura en GriefPrevention.
+
+| Protección | Estado | Efecto |
+|---|---|---|
+| Spawn seguro | **Sí** | Sin PvP dentro del claim de admin del spawn |
+| PvP dentro de los claims de jugadores | **Permitido** | Los claims protegen bloques y cofres, no a las personas |
+| Protección de novatos | No | Se puede atacar a quien acaba de reaparecer fuera del spawn |
+| Castigo por desconectarse en combate | No | Desconectarse sirve para huir |
+| Bloqueo de `/home`, `/tpa`, `/spawn` y `/back` en combate | No | Estos comandos sirven para huir |
+
+GriefPrevention puede traer alguna de estas protecciones activada por defecto en mundos con PvP: hay que **desactivarlas explícitamente** en su config (#8). Las tres últimas se pueden activar más adelante sin tocar el mundo; si se ven abusos, se abre un issue.
+
+### Consecuencias de no tener borde
+
+- El mundo crece sin límite en disco a medida que se explora, y los backups con él.
+- No se puede pregenerar entero: RF-09 pasa a pregenerar solo un radio central alrededor del spawn (#13).
+- **Mitigación:** `apofis status` muestra el tamaño del mundo y el disco libre, y la retención de backups se revisa si el mundo crece rápido.
+- Si el disco se vuelve un problema, se puede añadir un borde más adelante sin perder lo construido dentro.
 
 ## 6. Plugins esenciales
 
@@ -96,3 +119,4 @@ Los resultados se anotan en el issue de la sesión de prueba del MVP.
 - **CPU:** si el MSPT pasa de 40 ms de forma sostenida, bajar `simulation-distance` a 6; si no basta, revisar entidades y granjas con spark.
 - **RAM:** uso del heap tras 1 h; si sobra mucho, bajar a 5 GB.
 - **Red:** ping de cada jugador a través del túnel (objetivo < 80 ms).
+- **Disco:** tamaño del mundo tras la sesión. Después se revisa semanalmente con `apofis status`, porque no hay borde.
