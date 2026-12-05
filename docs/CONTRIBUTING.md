@@ -35,11 +35,13 @@ Cada PR contra `main` ejecuta cinco checks obligatorios ([ci.yml](../.github/wor
 
 | Check | Qué valida | Probarlo en local |
 |---|---|---|
-| `yaml` | Sintaxis y estilo de todos los YAML ([.yamllint.yml](../.yamllint.yml)) y los workflows con actionlint | `yamllint --strict .` y `actionlint` |
+| `yaml` | Sintaxis y estilo de todos los YAML ([.yamllint.yml](../.yamllint.yml)), los workflows con actionlint y los scripts de shell con shellcheck | `yamllint --strict .`, `actionlint` y `shellcheck` |
 | `compose` | Que los archivos de Compose sean válidos usando `.env.example` como `.env`, y que ninguna imagen use `latest` ni le falte el tag (RF-23) | `docker compose config -q` |
 | `docs` | Que ningún enlace entre archivos del repo esté roto (los enlaces externos no se comprueban) | `lychee --offline './**/*.md'` |
 | `secretos` | Que no haya contraseñas, tokens ni claves en los commits (gitleaks) | `gitleaks git .` |
 | `trazabilidad` | Que el título del PR siga Conventional Commits y la descripción enlace su issue (`Closes #N`) | — |
+
+Hay un sexto check, **`arranque`**, que todavía no es obligatorio. Levanta el server de verdad con la configuración del repo y comprueba que Paper arranca, que los valores de [CONFIGURACION.md](CONFIGURACION.md) se aplican, que no hay puertos publicados, que ningún plugin falla, que se apaga guardando el mundo y que lo conserva al recrear el contenedor ([prueba-arranque.sh](../.github/scripts/prueba-arranque.sh)). Solo corre en la CI, porque crea y descarta un mundo de prueba. Tarda unos minutos.
 
 Además, cada lunes la CI escanea **todo** el historial en busca de secretos, y también se puede lanzar a mano desde *Actions → CI → Run workflow*.
 

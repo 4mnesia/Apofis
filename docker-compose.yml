@@ -19,7 +19,7 @@ services:
       # Versión fija (RF-01, RF-23): última con soporte de Paper
       TYPE: PAPER
       VERSION: "26.3"
-      PAPER_BUILD: "273"
+      PAPER_BUILD: "999999"
 
       # JVM (CONFIGURACION §2): flags recomendadas por Paper para 26.3
       MEMORY: ${MEMORY:-6G}
