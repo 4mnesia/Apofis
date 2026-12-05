@@ -4,6 +4,7 @@
 # Datos del servidor (mundo, configs generadas, logs)
 data/
 backups/
+panel/data/
 
 # Sistema
 *.log
