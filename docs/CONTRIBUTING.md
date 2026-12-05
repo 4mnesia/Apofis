@@ -29,6 +29,18 @@ Este repo usa **trunk-based development**: `main` es la única rama permanente y
 - **Trabajo a medias, apagado:** si algo se fusiona sin estar terminado, va desactivado con un perfil de Compose o una variable en `.env`, nunca en una rama larga.
 - **Nunca subir** `.env`, `data/` ni `backups/`.
 
+## CI
+
+Cada PR contra `main` ejecuta tres checks obligatorios ([ci.yml](../.github/workflows/ci.yml)). Sin los tres en verde no se puede fusionar.
+
+| Check | Qué valida | Probarlo en local |
+|---|---|---|
+| `yaml` | Sintaxis y estilo de todos los YAML ([.yamllint.yml](../.yamllint.yml)) | `yamllint --strict .` |
+| `compose` | Que los archivos de Compose sean válidos usando `.env.example` como `.env` | `docker compose config -q` |
+| `secretos` | Que no haya contraseñas, tokens ni claves en el código ni en el historial del PR (gitleaks) | `gitleaks git .` |
+
+Si un check falla por un falso positivo de gitleaks, no lo silencies a ciegas: explícalo en el PR y añade la excepción en `.gitleaksignore`.
+
 ## Nombres de ramas
 
 `tipo/numero-descripcion-corta`, por ejemplo `feat/12-backups`.

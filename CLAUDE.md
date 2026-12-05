@@ -45,6 +45,7 @@ Toda la documentación nueva va en `docs/`. Solo `README.md` y `CLAUDE.md` queda
 gh issue list --state open          # backlog
 gh issue view <N>                   # detalle y criterios de aceptación
 gh pr create --base main --label ia # tras hacer push de la rama
+yamllint --strict .                 # lo mismo que el check "yaml" de la CI
 docker compose config -q            # validar el compose
 docker compose logs mc --tail 100   # logs del server
 ```
