@@ -31,15 +31,23 @@ Este repo usa **trunk-based development**: `main` es la única rama permanente y
 
 ## CI
 
-Cada PR contra `main` ejecuta tres checks obligatorios ([ci.yml](../.github/workflows/ci.yml)). Sin los tres en verde no se puede fusionar.
+Cada PR contra `main` ejecuta cinco checks obligatorios ([ci.yml](../.github/workflows/ci.yml) y [pr.yml](../.github/workflows/pr.yml)). Sin los cinco en verde no se puede fusionar.
 
 | Check | Qué valida | Probarlo en local |
 |---|---|---|
-| `yaml` | Sintaxis y estilo de todos los YAML ([.yamllint.yml](../.yamllint.yml)) | `yamllint --strict .` |
-| `compose` | Que los archivos de Compose sean válidos usando `.env.example` como `.env` | `docker compose config -q` |
-| `secretos` | Que no haya contraseñas, tokens ni claves en el código ni en el historial del PR (gitleaks) | `gitleaks git .` |
+| `yaml` | Sintaxis y estilo de todos los YAML ([.yamllint.yml](../.yamllint.yml)) y los workflows con actionlint | `yamllint --strict .` y `actionlint` |
+| `compose` | Que los archivos de Compose sean válidos usando `.env.example` como `.env`, y que ninguna imagen use `latest` ni le falte el tag (RF-23) | `docker compose config -q` |
+| `docs` | Que ningún enlace entre archivos del repo esté roto (los enlaces externos no se comprueban) | `lychee --offline './**/*.md'` |
+| `secretos` | Que no haya contraseñas, tokens ni claves en los commits (gitleaks) | `gitleaks git .` |
+| `trazabilidad` | Que el título del PR siga Conventional Commits y la descripción enlace su issue (`Closes #N`) | — |
+
+Además, cada lunes la CI escanea **todo** el historial en busca de secretos, y también se puede lanzar a mano desde *Actions → CI → Run workflow*.
 
 Si un check falla por un falso positivo de gitleaks, no lo silencies a ciegas: explícalo en el PR y añade la excepción en `.gitleaksignore`.
+
+### Dependabot
+
+Cada lunes, [Dependabot](../.github/dependabot.yml) abre PR `chore(deps): ...` cuando hay versiones nuevas de las acciones de GitHub o de las imágenes del compose. Se revisan como cualquier otro PR. Si suben la imagen de Minecraft, se hace backup antes de desplegar.
 
 ## Nombres de ramas
 

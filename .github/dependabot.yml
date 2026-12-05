@@ -1,0 +1,26 @@
+version: 2
+
+updates:
+  # Acciones de los workflows (actualiza el SHA y el comentario de versión)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "chore(deps)"
+    labels: ["area:ci"]
+    groups:
+      acciones:
+        patterns: ["*"]
+
+  # Imágenes de docker-compose.yml. Empieza a funcionar cuando exista el compose (#6).
+  # Ojo: un PR que suba la imagen de Minecraft exige backup antes de desplegar.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "chore(deps)"
+    labels: ["area:infra"]
