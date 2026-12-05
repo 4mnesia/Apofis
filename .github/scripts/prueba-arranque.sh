@@ -77,6 +77,8 @@ comprobar "view-distance" "$(propiedad view-distance)" "10"
 comprobar "simulation-distance" "$(propiedad simulation-distance)" "8"
 comprobar "spawn-protection" "$(propiedad spawn-protection)" "0"
 comprobar "max-players" "$(propiedad max-players)" "20"
+# En 26.3 el PvP es también una regla de juego, y es la que manda
+comprobar "regla de juego pvp (#11)" "$(rcon gamerule pvp | grep -oE '(true|false)$')" "true"
 comprobar "puertos publicados en el host (ADR-006)" "$(docker port "$(docker compose ps -q mc)")" ""
 if docker compose logs mc | grep -qE 'Error occurred while enabling|Could not load .plugins/'; then
   echo "::error::Algún plugin no cargó (ver el log)"
@@ -103,10 +105,8 @@ docker compose up -d mc
 esperar_arranque
 comprobar "misma semilla tras recrear el contenedor" "$(semilla)" "$semilla_inicial"
 
-echo "== Diagnóstico (informativo, no hace fallar la prueba) =="
-echo "Versión: $(rcon version | head -1)"
-echo "pvp en server.properties: '$(propiedad pvp)'"
-echo "Regla pvp: $(rcon gamerule pvp || true)"
+echo "== Diagnóstico (informativo) =="
+docker compose logs mc | grep -m1 -oE 'running Paper version .*' || true
 
 if [ "$fallos" -gt 0 ]; then
   echo "::error::$fallos comprobaciones fallaron"
