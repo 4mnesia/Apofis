@@ -1,0 +1,209 @@
+# Requisitos — Apofis (servidor de Minecraft)
+
+Versión 0.1 · 2026-12-04 · Estado: **borrador**
+
+## 1. Resumen
+
+Servidor de **Minecraft Java Edition** con **Paper**, modo **survival con extras**, para una comunidad de **5–15 jugadores simultáneos**. Corre en una **PC Linux en casa**, dentro de **Docker**, y se enciende **bajo demanda**.
+
+## 2. Decisiones tomadas
+
+| Tema | Decisión | Motivo |
+|---|---|---|
+| Edición | Java | Mayor ecosistema de plugins |
+| Software del server | Paper | Mejor rendimiento que vanilla y admite plugins; los jugadores no instalan nada |
+| Estilo | Survival + protección, homes, tpa, economía | Típico de server de comunidad |
+| Jugadores | 5–15 simultáneos, con whitelist | Comunidad cerrada, no pública |
+| Hosting | PC dedicada en casa con Linux | Sin coste mensual; Linux consume menos que Windows |
+| Disponibilidad | Bajo demanda | Se enciende cuando se va a jugar |
+| Despliegue | Docker + Docker Compose | Flexibilidad: cambiar versión/plugins/máquina sin reinstalar |
+| Conexión externa | Túnel playit.gg (ver §8) | El ISP usa CGNAT: abrir puertos no funciona |
+
+## 3. Alcance
+
+**Dentro:** un servidor survival Paper, plugins de comunidad, backups, operación remota, configuración versionada.
+
+**Fuera (por ahora), pero el diseño no debe impedirlo:**
+- Jugadores de Bedrock (Geyser)
+- Mods (Fabric/NeoForge) o modpacks
+- Minijuegos o varios servidores enlazados por proxy (Velocity)
+- Disponibilidad 24/7
+- Server público abierto a desconocidos
+
+## 4. Requisitos funcionales
+
+Prioridad: **Debe** = imprescindible para lanzar · **Debería** = importante, puede llegar después · **Podría** = opcional.
+
+### 4.1 Juego
+
+| ID | Requisito | Prioridad |
+|---|---|---|
+| RF-01 | Survival en la última versión estable que soporten Paper **y** los plugins marcados como "Debe" | Debe |
+| RF-02 | Whitelist activa y `online-mode=true` (solo cuentas oficiales aprobadas) | Debe |
+| RF-03 | Protección de terreno por jugador (GriefPrevention) | Debe |
+| RF-04 | Registro y rollback de bloques/cofres para deshacer griefing (CoreProtect) | Debe |
+| RF-05 | Comandos de calidad de vida: `/home`, `/spawn`, `/tpa`, `/back` (EssentialsX) | Debe |
+| RF-06 | Rangos y permisos: jugador, moderador, admin (LuckPerms) | Debe |
+| RF-07 | Diagnóstico de lag (spark) | Debe |
+| RF-08 | Economía básica y tiendas de jugadores (Vault + EssentialsX Economy + ChestShop o QuickShop) | Debería |
+| RF-09 | Mundo pregenerado en un radio acordado para evitar lag al explorar (Chunky) | Debería |
+| RF-10 | Mapa web del mundo (BlueMap o squaremap) | Podría |
+| RF-11 | Puente de chat con Discord (DiscordSRV) | Podría |
+
+### 4.2 Operación
+
+| ID | Requisito | Prioridad |
+|---|---|---|
+| RF-12 | Encender y apagar con un solo comando, también por SSH desde la PC del admin | Debe |
+| RF-13 | Apagado limpio: el mundo se guarda antes de detener el contenedor | Debe |
+| RF-14 | Backups automáticos cada hora mientras está encendido, y uno al apagar | Debe |
+| RF-15 | Copia de los backups **fuera** de la PC del server (otra PC o nube) | Debe |
+| RF-16 | Procedimiento de restauración documentado y probado al menos una vez | Debe |
+| RF-17 | Consola de admin sin entrar al juego (RCON por `docker exec`) | Debe |
+| RF-18 | Encender la PC del server en remoto (Wake-on-LAN) | Debería |
+| RF-19 | Pausa automática del server cuando no hay jugadores conectados | Debería |
+
+### 4.3 Flexibilidad (Docker)
+
+| ID | Requisito | Prioridad |
+|---|---|---|
+| RF-20 | Toda la configuración (`docker-compose.yml`, configs del server y de plugins) versionada en git; los secretos solo en `.env`, fuera de git, con plantilla `.env.example` | Debe |
+| RF-21 | Versión de Minecraft, tipo de server, RAM y plugins se cambian editando variables, sin instalar nada en el host | Debe |
+| RF-22 | Datos del mundo en una carpeta/volumen separado: se puede recrear el contenedor sin perder el mundo | Debe |
+| RF-23 | Imágenes Docker con versión fija (nunca `latest`) para que las actualizaciones sean deliberadas | Debe |
+| RF-24 | Migrar a otra máquina o a un VPS copiando la carpeta del proyecto y los datos | Debería |
+| RF-25 | Añadir un segundo server (creativo o de pruebas) como otro servicio del mismo compose | Podría |
+| RF-26 | Añadir Geyser para Bedrock sin rehacer el proyecto | Podría |
+
+## 5. Requisitos no funcionales
+
+| ID | Requisito |
+|---|---|
+| RNF-01 | **Rendimiento:** TPS ≥ 19,5 (MSPT < 50 ms) con 15 jugadores en juego normal, medido con spark |
+| RNF-02 | **Arranque:** < 2 min desde el comando de encendido hasta poder entrar (con mundo existente) |
+| RNF-03 | **Pérdida máxima de datos (RPO):** ≤ 1 h de juego |
+| RNF-04 | **Tiempo de restauración (RTO):** ≤ 30 min |
+| RNF-05 | **Seguridad de red:** cero puertos entrantes abiertos en el router; SSH solo con clave y solo desde la LAN; RCON nunca expuesto fuera de Docker |
+| RNF-06 | **Seguridad de host:** contenedores sin root; firewall (ufw) activo; actualizaciones de seguridad automáticas del SO |
+| RNF-07 | **Secretos:** contraseña de RCON y clave del túnel en `.env`, excluido de git |
+| RNF-08 | **Mantenibilidad:** README con los comandos de encender, apagar, backup, restaurar y actualizar |
+| RNF-09 | **Coste:** solo herramientas gratuitas; cualquier gasto (dominio, plan de pago del túnel, IP pública) requiere aprobación |
+
+## 6. Requisitos de hardware (PC del servidor)
+
+| Componente | Mínimo | Recomendado |
+|---|---|---|
+| CPU | 4 núcleos, buen rendimiento por núcleo (≈ Intel 8.ª gen / Ryzen 2000) | 6+ núcleos, generación más reciente |
+| RAM | 8 GB (5 GB para Minecraft) | 16 GB (6–8 GB para Minecraft) |
+| Disco | SSD de 120 GB | SSD de 250 GB+ y un segundo disco para backups |
+| Red | Ethernet por cable (no Wi-Fi) | Ethernet; ~1 Mbps de subida por jugador (~15 Mbps para 15) |
+| Otros | — | SAI/UPS para que un corte de luz no corrompa el mundo |
+
+Notas:
+- La lógica del mundo de Minecraft corre sobre todo en **un núcleo**: importa más la frecuencia/IPC que la cantidad de núcleos.
+- Un **HDD no sirve** para el mundo: provoca lag al cargar chunks.
+
+## 7. Requisitos de software
+
+| Pieza | Elección | Notas |
+|---|---|---|
+| Sistema operativo | Ubuntu Server LTS (24.04 o 26.04), sin entorno gráfico | Debian 12/13 es alternativa válida |
+| Contenedores | Docker Engine + plugin Docker Compose | No Docker Desktop: en Linux no hace falta |
+| Imagen del server | `itzg/minecraft-server` con `TYPE=PAPER` | Trae el Java correcto, descarga Paper y plugins |
+| Backups | `itzg/mc-backup` en contenedor aparte | Soporta envío remoto (rclone/restic) para RF-15 |
+| Túnel | Agente de playit.gg en contenedor | Ver §8 |
+| Administración | OpenSSH (solo clave), git | |
+| Java en el host | **No hace falta** | Va dentro de la imagen; el Java 17 de tu PC no influye |
+
+## 8. Red y conexión
+
+**Hallazgo (2026-12-04):** el segundo salto hacia internet es `100.92.0.1`, dentro del rango `100.64.0.0/10` reservado para **CGNAT**. Tu proveedor comparte una IP pública entre varios clientes, así que **abrir puertos en el router no funcionará**.
+
+| Opción | Pros | Contras | Veredicto |
+|---|---|---|---|
+| **Túnel playit.gg** | Funciona con CGNAT; sin tocar el router; oculta tu IP; corre como contenedor | Puede sumar algo de latencia; el plan gratis da una dirección genérica | **Recomendada** |
+| Pedir IP pública al ISP | Conexión directa, mínima latencia | Puede tener coste; expone tu IP; requiere abrir el puerto 25565 | Alternativa si playit da mala latencia |
+| VPN (Tailscale/ZeroTier) | Muy segura | Cada uno de los 5–15 jugadores debe instalarla | Descartada para jugadores; útil solo para admin |
+
+A verificar al implementar:
+- Que la latencia a través de playit sea aceptable para los jugadores (objetivo: ping < 80 ms).
+- Que Paper vea la IP real de cada jugador (Proxy Protocol). Sin esto, los bans por IP y los logs pierden utilidad.
+
+## 9. Arquitectura propuesta
+
+```
+Jugadores ──► playit.gg (nube) ◄── túnel saliente ── PC Linux (Docker)
+                                                     ├─ mc       Paper + plugins
+                                                     ├─ backup   mc-backup ──► copia remota
+                                                     └─ playit   agente del túnel
+
+Tu PC ── SSH (LAN) ──► PC Linux
+```
+
+Estructura del proyecto:
+
+```
+Server/
+├─ .github/
+│  ├─ ISSUE_TEMPLATE/      plantillas: tarea, bug, solicitud de plugin
+│  ├─ workflows/           CI (GitHub Actions)
+│  └─ pull_request_template.md
+├─ config/                 configs del server y plugins versionadas (se copian a data/)
+├─ docs/                   toda la documentación
+│  ├─ CONTRIBUTING.md      flujo de trabajo trunk-based
+│  └─ REQUISITOS.md        este documento
+├─ docker-compose.yml
+├─ .env.example            plantilla sin secretos (en git)
+├─ .env                    secretos reales (fuera de git)
+├─ .gitignore
+├─ CLAUDE.md               contexto y reglas para la IA (en la raíz para que la IA lo cargue)
+├─ README.md               portada y comandos de operación
+├─ data/                   estado del server: mundo, logs (fuera de git)
+└─ backups/                fuera de git; idealmente en otro disco
+```
+
+## 10. Flujo de trabajo y trazabilidad
+
+El proyecto se desarrolla con **trunk-based development** en GitHub; el detalle está en [CONTRIBUTING.md](CONTRIBUTING.md). Cada cambio debe poder seguirse de punta a punta:
+
+```
+Requisito (RF-14) ─► Issue (#12) ─► Rama (feat/12-backups) ─► PR (Closes #12) ─► Commit squash en main ─► Tag (v0.2.0)
+```
+
+| ID | Requisito | Prioridad |
+|---|---|---|
+| RP-01 | Repositorio en GitHub; `main` es la única rama permanente y siempre desplegable | Debe |
+| RP-02 | `main` protegida: solo vía PR, CI obligatoria, sin force-push, historial lineal (squash merge) | Debe |
+| RP-03 | Ramas de vida corta (≤ 2 días), nombradas `tipo/<nº issue>-descripcion` | Debe |
+| RP-04 | Cada PR enlaza su issue (`Closes #N`), cita los IDs de requisito afectados y usa la plantilla | Debe |
+| RP-05 | Plantillas de issue: tarea, bug y solicitud de plugin; issues en blanco desactivados | Debe |
+| RP-06 | Tablero en GitHub Projects (Backlog → Por hacer → En progreso → En revisión → Hecho); prioridad como etiqueta y fase como milestone | Debe |
+| RP-07 | CI en cada PR: validar `docker compose config`, YAML y detectar secretos | Debe |
+| RP-08 | Títulos de PR en Conventional Commits (pasan a ser el commit en `main`) | Debería |
+| RP-09 | Trabajo incompleto fusionado tras un "interruptor" (perfil de Compose o variable), no en ramas largas | Debería |
+| RP-10 | Tags de versión en estados probados, para poder volver atrás | Debería |
+
+### Trabajo con IA
+
+| ID | Requisito | Prioridad |
+|---|---|---|
+| RP-11 | La IA sigue el mismo flujo que una persona: parte de un issue, trabaja en una rama y entrega un PR | Debe |
+| RP-12 | El merge a `main` lo hace siempre el admin humano tras revisar | Debe |
+| RP-13 | `CLAUDE.md` mantiene el contexto y las reglas para la IA, versionado con el código | Debe |
+| RP-14 | Las decisiones tomadas durante una tarea quedan escritas en el PR o en este documento, no solo en la conversación | Debe |
+| RP-15 | Los PRs hechos con IA llevan la etiqueta `ia` y el trailer `Co-Authored-By` en los commits | Debería |
+
+## 11. Supuestos y pendientes
+
+**Supuestos**
+- Todos los jugadores tienen cuenta oficial de Minecraft Java.
+- Presupuesto ≈ 0.
+- Al principio hay un solo admin (tú).
+
+**Pendientes antes de implementar**
+1. Especificaciones de la PC Linux, para compararlas con §6.
+2. Confirmar CGNAT: la IP WAN que muestra el router debe ser distinta de tu IP pública. Preguntar al ISP si ofrece IP pública y a qué coste.
+3. Reglas de juego: dificultad, PvP sí/no, `keepInventory`, semilla del mundo.
+4. Confirmar los plugins "Debería"/"Podría" (economía, mapa web, Discord).
+5. Nombre del server y dirección que usarán los jugadores.
+6. Cuenta de GitHub y visibilidad del repo. En el plan gratuito, la protección de `main` (RP-02) solo está disponible en repos **públicos**.

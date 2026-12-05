@@ -1,0 +1,9 @@
+# Apofis
+
+Servidor de Minecraft Java (Paper) para una comunidad de 5–15 jugadores, desplegado con Docker en una PC Linux.
+
+> En construcción. El trabajo pendiente está en los [issues](https://github.com/4mnesia/Apofis/issues) y en el tablero del proyecto.
+
+- [docs/REQUISITOS.md](docs/REQUISITOS.md): qué se construye y por qué
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): cómo trabajamos (trunk-based, ramas, PRs)
+- [CLAUDE.md](CLAUDE.md): contexto y reglas para trabajar con IA

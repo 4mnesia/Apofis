@@ -1,0 +1,43 @@
+name: Bug
+description: Algo no funciona en el server (caídas, lag, plugins rotos, errores).
+labels: ["tipo:bug"]
+body:
+  - type: dropdown
+    id: impacto
+    attributes:
+      label: Impacto
+      options:
+        - Server caído o no se puede entrar
+        - Afecta a la partida de los jugadores
+        - Menor / cosmético
+    validations:
+      required: true
+  - type: textarea
+    id: que-paso
+    attributes:
+      label: Qué pasó
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducirlo
+      placeholder: |
+        1. Entrar al server
+        2. Usar /home
+        3. ...
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Qué esperabas que pasara
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Salida de `docker compose logs mc --tail 100` o el error que aparece.
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: Commit o tag desplegado
+      description: Salida de `git describe --tags --always` en la PC del server.

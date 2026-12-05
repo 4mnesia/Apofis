@@ -1,0 +1,36 @@
+name: Solicitud de plugin
+description: Proponer añadir (o quitar) un plugin del server.
+labels: ["tipo:plugin"]
+body:
+  - type: input
+    id: nombre
+    attributes:
+      label: Nombre del plugin
+    validations:
+      required: true
+  - type: input
+    id: enlace
+    attributes:
+      label: Enlace
+      description: Página en Modrinth, Hangar o SpigotMC.
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: Para qué lo queremos
+    validations:
+      required: true
+  - type: input
+    id: requisito
+    attributes:
+      label: Requisito relacionado
+      placeholder: RF-08
+  - type: checkboxes
+    id: verificacion
+    attributes:
+      label: Verificación
+      options:
+        - label: Es compatible con la versión de Paper que usamos
+        - label: Está mantenido (actualizado en los últimos 6 meses)
+        - label: No duplica algo que ya hace otro plugin instalado

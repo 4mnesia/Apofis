@@ -1,0 +1,71 @@
+# Cómo trabajamos
+
+Este repo usa **trunk-based development**: `main` es la única rama permanente y siempre debe poder desplegarse en el server.
+
+## Flujo de una tarea
+
+1. **Toma un issue** del tablero (columna *Por hacer*), asígnatelo y muévelo a *En progreso*.
+2. **Crea una rama corta** desde `main` actualizado:
+   ```sh
+   git switch main
+   git pull
+   git switch -c feat/12-backups
+   ```
+3. **Haz commits pequeños** mientras trabajas.
+4. **Abre el PR pronto** contra `main` (como borrador si aún no está listo) y escribe `Closes #12` en la descripción.
+5. **Espera la CI en verde** y repasa la checklist del PR.
+6. **Squash merge** y borra la rama. El issue se cierra solo y pasa a *Hecho*.
+7. **Despliega** en la PC del server:
+   ```sh
+   git pull
+   docker compose up -d
+   ```
+
+## Reglas
+
+- **Ramas de vida corta:** máximo ~2 días. Si una tarea es más grande, divídela en varios issues y PRs.
+- **Nada directo a `main`:** todo pasa por PR.
+- **Historial lineal:** solo squash merge.
+- **Trabajo a medias, apagado:** si algo se fusiona sin estar terminado, va desactivado con un perfil de Compose o una variable en `.env`, nunca en una rama larga.
+- **Nunca subir** `.env`, `data/` ni `backups/`.
+
+## Nombres de ramas
+
+`tipo/numero-descripcion-corta`, por ejemplo `feat/12-backups`.
+
+| Tipo | Uso |
+|---|---|
+| `feat` | Funcionalidad nueva (plugin, servicio, script) |
+| `fix` | Corrección |
+| `docs` | Documentación |
+| `chore` | Mantenimiento: actualizar versiones, CI, limpieza |
+
+## Títulos de PR
+
+El squash merge usa el título del PR como mensaje del commit en `main`, así que sigue [Conventional Commits](https://www.conventionalcommits.org/es/):
+
+```
+feat(plugins): añadir CoreProtect
+fix(backup): corregir la retención de copias
+chore(deps): actualizar la imagen de Paper
+```
+
+## Versiones
+
+Cuando `main` queda en un estado probado con jugadores, se etiqueta (`v0.1.0`, `v0.2.0`...). Para volver atrás:
+
+```sh
+git checkout v0.1.0
+docker compose up -d
+```
+
+Si el cambio que se revierte tocó el mundo (actualización de versión o de plugins), restaura también el backup previo: una versión antigua de Minecraft no puede abrir un mundo guardado por una más nueva.
+
+## Tablero
+
+- **Columnas:** Backlog → Por hacer → En progreso → En revisión → Hecho
+- **Prioridad** (etiqueta): `prioridad:debe` / `prioridad:debería` / `prioridad:podría`, igual que en [REQUISITOS.md](REQUISITOS.md)
+- **Fase** (milestone): Fase 0 — Fundaciones · Fase 1 — MVP jugable · Fase 2 — Extras
+- **Área** (etiqueta): `area:infra`, `area:red`, `area:plugins`, `area:backups`, `area:ci`, `area:docs`
+
+Para filtrar desde la terminal: `gh issue list --milestone "Fase 1 — MVP jugable" --label prioridad:debe`.

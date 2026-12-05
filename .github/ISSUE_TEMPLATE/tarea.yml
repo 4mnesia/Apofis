@@ -1,0 +1,35 @@
+name: Tarea
+description: Trabajo planificado, como implementar un requisito o configurar algo.
+labels: ["tipo:tarea"]
+body:
+  - type: input
+    id: requisito
+    attributes:
+      label: Requisito relacionado
+      description: ID de REQUISITOS.md. Déjalo vacío si no aplica.
+      placeholder: RF-14
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: Qué hay que hacer
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Criterios de aceptación
+      description: Cómo sabremos que está terminado.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: dropdown
+    id: prioridad
+    attributes:
+      label: Prioridad
+      options:
+        - Debe
+        - Debería
+        - Podría
+    validations:
+      required: true

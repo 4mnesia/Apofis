@@ -1,0 +1,2 @@
+# El repo se despliega en Linux: siempre LF, aunque se edite en Windows
+* text=auto eol=lf
