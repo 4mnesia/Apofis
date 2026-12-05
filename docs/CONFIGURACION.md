@@ -15,11 +15,11 @@ Valores iniciales del server. Los **técnicos** son una propuesta razonada. Los 
 
 | Ajuste | Valor | Motivo |
 |---|---|---|
-| Versión de Minecraft | La última estable que soporten Paper y los plugins esenciales, fijada en `.env` | RF-01, RF-23. Se comprueba al implementar #6 |
-| Build de Paper | Fijado (nunca "el último") | Las actualizaciones son deliberadas |
-| Tag de la imagen | Fijo, variante con el Java que pide esa versión | RF-23 |
+| Versión de Minecraft | **26.3**, fijada en `docker-compose.yml` | RF-01, RF-23. A 2026-12-05 es la única con soporte de Paper (la 26.2 lo perdió el 2026-11-03) |
+| Build de Paper | **273** (canal estable, 2026-12-01) | Las actualizaciones son deliberadas |
+| Imagen | `itzg/minecraft-server:2026.11.1-java25` | RF-23. Paper 26.3 exige Java 25 |
 | Memoria de Java (heap) | 6 GB (`MEMORY=6G`); 5 GB si la PC tiene 8 GB | Suficiente para 15 jugadores con plugins. Dar mucha más no mejora el rendimiento y le quita RAM al sistema y a la caché de disco |
-| Flags de la JVM | Flags de Aikar (`USE_AIKAR_FLAGS=true`) | Ajuste estándar del recolector G1 para servers de Minecraft |
+| Flags de la JVM | Las que **recomienda Paper para 26.3**, publicadas en su API (`JVM_XX_OPTS`) | Fuente oficial y específica de la versión, en lugar de las flags genéricas de Aikar. Al subir de versión se revisan |
 | Límite de memoria del contenedor | Heap + ~1,5 GB | Java usa memoria fuera del heap; un límite demasiado justo provoca cierres por falta de memoria |
 
 ## 3. `server.properties` — ajustes técnicos
