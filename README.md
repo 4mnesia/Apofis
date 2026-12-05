@@ -12,3 +12,19 @@ Servidor de Minecraft Java (Paper) para una comunidad de 5–15 jugadores, despl
 - [docs/PLAYIT.md](docs/PLAYIT.md): cómo configurar el túnel por el que entran los jugadores
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): cómo trabajamos (trunk-based, ramas, PRs)
 - [CLAUDE.md](CLAUDE.md): contexto y reglas para trabajar con IA
+
+## Primer arranque (en la PC del server)
+
+Requiere Docker con el plugin de Compose (#5).
+
+```sh
+git clone https://github.com/4mnesia/Apofis.git && cd Apofis
+cp .env.example .env                       # ajusta TZ, MEMORY, WHITELIST y OPS
+mkdir -p secrets && chmod 700 secrets
+openssl rand -base64 24 > secrets/rcon_password && chmod 600 secrets/rcon_password
+docker compose up -d
+docker compose logs -f mc                  # espera a ver "Done"
+docker compose exec mc rcon-cli list       # comprueba que responde
+```
+
+El server no publica ningún puerto: los jugadores entrarán por el túnel de playit (#7, [docs/PLAYIT.md](docs/PLAYIT.md)). Los comandos del día a día llegarán con la CLI `apofis` (#10).

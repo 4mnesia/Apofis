@@ -69,7 +69,7 @@ Prioridad: **Debe** = imprescindible para lanzar · **Debería** = importante, p
 
 | ID | Requisito | Prioridad |
 |---|---|---|
-| RF-01 | Survival en la última versión estable que soporten Paper **y** los plugins marcados como "Debe" | Debe |
+| RF-01 | Survival en la última versión de Minecraft con soporte de Paper. Si un plugin "Debe" aún no tiene versión estable para ella, se usa una build de desarrollo fijada y probada por la CI (decidido el 2026-12-05) | Debe |
 | RF-02 | Whitelist activa y `online-mode=true` (solo cuentas oficiales aprobadas) | Debe |
 | RF-03 | Protección de terreno por jugador (GriefPrevention) | Debe |
 | RF-04 | Registro y rollback de bloques/cofres para deshacer griefing (CoreProtect) | Debe |
@@ -150,7 +150,7 @@ Notas:
 | CLI de administración | `apofis` en PowerShell, en la PC del admin, vía SSH | Ver §4 de [ARQUITECTURA.md](ARQUITECTURA.md) |
 | Panel web | Dockge (Fase 2, opcional) | Stack separado; ver ADR-002 en [ARQUITECTURA.md](ARQUITECTURA.md) |
 | Acceso al host | OpenSSH (solo clave), git | |
-| Java en el host | **No hace falta** | Va dentro de la imagen; el Java 17 de tu PC no influye |
+| Java en el host | **No hace falta** | Paper 26.3 usa Java 25, que va dentro de la imagen; el Java 17 de tu PC no influye |
 
 ## 8. Red y conexión
 

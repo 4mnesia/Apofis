@@ -1,0 +1,70 @@
+# Stack apofis. Arquitectura: docs/ARQUITECTURA.md · Valores: docs/CONFIGURACION.md
+#
+# Lo que define el server (versión, reglas, rendimiento) vive aquí, en git.
+# En .env solo va lo propio del host y de las personas (zona horaria, RAM, whitelist),
+# y las contraseñas en secrets/. Ninguno de los dos se sube a git.
+name: apofis
+
+services:
+  mc:
+    image: itzg/minecraft-server:2026.11.1-java25
+    restart: unless-stopped
+    # Margen para que Paper guarde el mundo al apagarse (RF-13)
+    stop_grace_period: 2m
+    mem_limit: ${MEM_LIMIT:-7680m}
+    environment:
+      EULA: "true"
+      TZ: ${TZ:-UTC}
+
+      # Versión fija (RF-01, RF-23): última con soporte de Paper
+      TYPE: PAPER
+      VERSION: "26.3"
+      PAPER_BUILD: "273"
+
+      # JVM (CONFIGURACION §2): flags recomendadas por Paper para 26.3
+      MEMORY: ${MEMORY:-6G}
+      JVM_XX_OPTS: >-
+        -XX:+UseCompactObjectHeaders -XX:+AlwaysPreTouch -XX:+DisableExplicitGC
+        -XX:+PerfDisableSharedMem -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC
+        -XX:G1HeapRegionSize=8M -XX:G1MaxNewSizePercent=40 -XX:G1MixedGCCountTarget=4
+        -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1NewSizePercent=30
+        -XX:G1RSetUpdatingPauseTimePercent=5 -XX:G1ReservePercent=20
+        -XX:InitiatingHeapOccupancyPercent=15 -XX:MaxTenuringThreshold=1 -XX:SurvivorRatio=32
+
+      # server.properties técnicos (CONFIGURACION §3)
+      ONLINE_MODE: "true"
+      # Siempre activa: con WHITELIST vacía el server queda cerrado, no abierto (RF-02)
+      ENABLE_WHITELIST: "true"
+      ENFORCE_WHITELIST: "true"
+      WHITELIST: ${WHITELIST:-}
+      OPS: ${OPS:-}
+      MAX_PLAYERS: "20"
+      VIEW_DISTANCE: "10"
+      SIMULATION_DISTANCE: "8"
+      ENABLE_COMMAND_BLOCK: "false"
+      ENABLE_QUERY: "false"
+
+      # Juego (CONFIGURACION §5, decidido en #11)
+      MODE: survival
+      DIFFICULTY: hard
+      HARDCORE: "false"
+      PVP: "true"
+      SPAWN_PROTECTION: "0"
+      MOTD: Apofis
+      PLAYER_IDLE_TIMEOUT: "0"
+
+      # RCON solo dentro de Docker: lo usan la CLI y los backups (RF-17)
+      ENABLE_RCON: "true"
+      RCON_PASSWORD_FILE: /run/secrets/rcon_password
+
+      ENABLE_ROLLING_LOGS: "true"
+    secrets:
+      - rcon_password
+    # Sin "ports:" a propósito: nadie entra directo, los jugadores llegan
+    # por el túnel de playit (ADR-006, #7)
+    volumes:
+      - ./data:/data
+
+secrets:
+  rcon_password:
+    file: ./secrets/rcon_password
