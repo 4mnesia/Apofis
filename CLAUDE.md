@@ -9,6 +9,7 @@ Contexto e instrucciones para Claude (u otra IA) que trabaje en este repo.
 ## Fuentes de verdad
 
 - [docs/REQUISITOS.md](docs/REQUISITOS.md): qué se construye y por qué. Cada requisito tiene un ID (`RF-xx`, `RNF-xx`, `RP-xx`).
+- [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md): cómo se construye: servicios, datos, despliegue, seguridad y decisiones (`ADR-xxx`).
 - **Issues de GitHub:** qué se hace ahora. El tablero indica el estado.
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): cómo se trabaja (trunk-based, ramas, PRs).
 
@@ -31,7 +32,10 @@ Toda la documentación nueva va en `docs/`. Solo `README.md` y `CLAUDE.md` queda
 ## Prohibido
 
 - Subir `.env`, `data/`, `backups/` o cualquier secreto.
+- Añadir `Co-Authored-By`, "Generated with Claude Code" u otras firmas de IA en commits o PRs: el único autor es el admin.
 - Usar imágenes Docker con tag `latest`.
+- Cambiar la configuración editando archivos en el host (o desde un panel): la CLI `apofis` es para operar; todo cambio de configuración va por PR.
+- Añadir servicios o capas nuevas (proxy, bases de datos, monitoreo) sin un requisito y una decisión (ADR) que lo justifiquen.
 - Ejecutar acciones destructivas sobre el mundo (borrar `data/`, restaurar backups, bajar de versión) sin confirmación explícita.
 
 ## Comandos útiles

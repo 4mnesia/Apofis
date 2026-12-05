@@ -1,6 +1,6 @@
 # Requisitos — Apofis (servidor de Minecraft)
 
-Versión 0.1 · 2026-12-04 · Estado: **borrador**
+Versión 0.2 · 2026-12-04 · Estado: **borrador** · Arquitectura: [ARQUITECTURA.md](ARQUITECTURA.md)
 
 ## 1. Resumen
 
@@ -18,6 +18,9 @@ Servidor de **Minecraft Java Edition** con **Paper**, modo **survival con extras
 | Disponibilidad | Bajo demanda | Se enciende cuando se va a jugar |
 | Despliegue | Docker + Docker Compose | Flexibilidad: cambiar versión/plugins/máquina sin reinstalar |
 | Conexión externa | Túnel playit.gg (ver §8) | El ISP usa CGNAT: abrir puertos no funciona |
+| Arquitectura | Compose modular + CLI de administración ([ARQUITECTURA.md](ARQUITECTURA.md)) | Simple, todo en git, puede crecer sin rehacerse |
+| Administración | CLI `apofis` en la PC del admin; panel web (Dockge) opcional en Fase 2 | Un panel no puede encender una PC apagada; los scripts viven en git |
+| Repositorio | [4mnesia/Apofis](https://github.com/4mnesia/Apofis), público | La protección de `main` es gratis en repos públicos |
 
 ## 3. Alcance
 
@@ -54,7 +57,7 @@ Prioridad: **Debe** = imprescindible para lanzar · **Debería** = importante, p
 
 | ID | Requisito | Prioridad |
 |---|---|---|
-| RF-12 | Encender y apagar con un solo comando, también por SSH desde la PC del admin | Debe |
+| RF-12 | Encender y apagar con un solo comando desde la PC del admin (`apofis start` / `apofis stop`) | Debe |
 | RF-13 | Apagado limpio: el mundo se guarda antes de detener el contenedor | Debe |
 | RF-14 | Backups automáticos cada hora mientras está encendido, y uno al apagar | Debe |
 | RF-15 | Copia de los backups **fuera** de la PC del server (otra PC o nube) | Debe |
@@ -62,6 +65,8 @@ Prioridad: **Debe** = imprescindible para lanzar · **Debería** = importante, p
 | RF-17 | Consola de admin sin entrar al juego (RCON por `docker exec`) | Debe |
 | RF-18 | Encender la PC del server en remoto (Wake-on-LAN) | Debería |
 | RF-19 | Pausa automática del server cuando no hay jugadores conectados | Debería |
+| RF-27 | Panel web de gestión: encender/apagar el server, ver logs, abrir la consola y ver uso de recursos | Podría |
+| RF-28 | Comando `apofis` en la PC del admin con `status` (jugadores, TPS, RAM, último backup), `console`, `logs` y `backup` | Debe |
 
 ### 4.3 Flexibilidad (Docker)
 
@@ -88,6 +93,7 @@ Prioridad: **Debe** = imprescindible para lanzar · **Debería** = importante, p
 | RNF-07 | **Secretos:** contraseña de RCON y clave del túnel en `.env`, excluido de git |
 | RNF-08 | **Mantenibilidad:** README con los comandos de encender, apagar, backup, restaurar y actualizar |
 | RNF-09 | **Coste:** solo herramientas gratuitas; cualquier gasto (dominio, plan de pago del túnel, IP pública) requiere aprobación |
+| RNF-10 | **Panel (si se implementa):** accesible solo desde la LAN, nunca por el túnel; contraseña fuerte; sin acceso para moderadores (entrar al panel = controlar el host) |
 
 ## 6. Requisitos de hardware (PC del servidor)
 
@@ -112,7 +118,9 @@ Notas:
 | Imagen del server | `itzg/minecraft-server` con `TYPE=PAPER` | Trae el Java correcto, descarga Paper y plugins |
 | Backups | `itzg/mc-backup` en contenedor aparte | Soporta envío remoto (rclone/restic) para RF-15 |
 | Túnel | Agente de playit.gg en contenedor | Ver §8 |
-| Administración | OpenSSH (solo clave), git | |
+| CLI de administración | `apofis` en PowerShell, en la PC del admin, vía SSH | Ver §4 de [ARQUITECTURA.md](ARQUITECTURA.md) |
+| Panel web | Dockge (Fase 2, opcional) | Stack separado; ver ADR-002 en [ARQUITECTURA.md](ARQUITECTURA.md) |
+| Acceso al host | OpenSSH (solo clave), git | |
 | Java en el host | **No hace falta** | Va dentro de la imagen; el Java 17 de tu PC no influye |
 
 ## 8. Red y conexión
@@ -129,38 +137,9 @@ A verificar al implementar:
 - Que la latencia a través de playit sea aceptable para los jugadores (objetivo: ping < 80 ms).
 - Que Paper vea la IP real de cada jugador (Proxy Protocol). Sin esto, los bans por IP y los logs pierden utilidad.
 
-## 9. Arquitectura propuesta
+## 9. Arquitectura
 
-```
-Jugadores ──► playit.gg (nube) ◄── túnel saliente ── PC Linux (Docker)
-                                                     ├─ mc       Paper + plugins
-                                                     ├─ backup   mc-backup ──► copia remota
-                                                     └─ playit   agente del túnel
-
-Tu PC ── SSH (LAN) ──► PC Linux
-```
-
-Estructura del proyecto:
-
-```
-Server/
-├─ .github/
-│  ├─ ISSUE_TEMPLATE/      plantillas: tarea, bug, solicitud de plugin
-│  ├─ workflows/           CI (GitHub Actions)
-│  └─ pull_request_template.md
-├─ config/                 configs del server y plugins versionadas (se copian a data/)
-├─ docs/                   toda la documentación
-│  ├─ CONTRIBUTING.md      flujo de trabajo trunk-based
-│  └─ REQUISITOS.md        este documento
-├─ docker-compose.yml
-├─ .env.example            plantilla sin secretos (en git)
-├─ .env                    secretos reales (fuera de git)
-├─ .gitignore
-├─ CLAUDE.md               contexto y reglas para la IA (en la raíz para que la IA lo cargue)
-├─ README.md               portada y comandos de operación
-├─ data/                   estado del server: mundo, logs (fuera de git)
-└─ backups/                fuera de git; idealmente en otro disco
-```
+Definida en [ARQUITECTURA.md](ARQUITECTURA.md): **compose modular** (stack `apofis` con `mc`, `backup` y `tunnel`) más un **panel de operaciones** en un stack separado. Ahí están los componentes, los datos, el despliegue, la seguridad, la estructura del repo y las decisiones con sus alternativas.
 
 ## 10. Flujo de trabajo y trazabilidad
 
@@ -191,7 +170,7 @@ Requisito (RF-14) ─► Issue (#12) ─► Rama (feat/12-backups) ─► PR (Cl
 | RP-12 | El merge a `main` lo hace siempre el admin humano tras revisar | Debe |
 | RP-13 | `CLAUDE.md` mantiene el contexto y las reglas para la IA, versionado con el código | Debe |
 | RP-14 | Las decisiones tomadas durante una tarea quedan escritas en el PR o en este documento, no solo en la conversación | Debe |
-| RP-15 | Los PRs hechos con IA llevan la etiqueta `ia` y el trailer `Co-Authored-By` en los commits | Debería |
+| RP-15 | Los PRs hechos con IA llevan la etiqueta `ia`; la autoría de commits y PRs es solo del admin (sin trailers ni firmas de IA) | Debería |
 
 ## 11. Supuestos y pendientes
 
@@ -206,4 +185,3 @@ Requisito (RF-14) ─► Issue (#12) ─► Rama (feat/12-backups) ─► PR (Cl
 3. Reglas de juego: dificultad, PvP sí/no, `keepInventory`, semilla del mundo.
 4. Confirmar los plugins "Debería"/"Podría" (economía, mapa web, Discord).
 5. Nombre del server y dirección que usarán los jugadores.
-6. Cuenta de GitHub y visibilidad del repo. En el plan gratuito, la protección de `main` (RP-02) solo está disponible en repos **públicos**.
