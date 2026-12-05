@@ -34,7 +34,7 @@ Toda la documentación nueva va en `docs/`. Solo `README.md` y `CLAUDE.md` queda
 - Subir `.env`, `data/`, `backups/` o cualquier secreto.
 - Añadir `Co-Authored-By`, "Generated with Claude Code" u otras firmas de IA en commits o PRs: el único autor es el admin.
 - Usar imágenes Docker con tag `latest`.
-- Cambiar la configuración desde el panel o editando archivos en el host: el panel es para operar; todo cambio de configuración va por PR.
+- Cambiar la configuración editando archivos en el host (o desde un panel): la CLI `apofis` es para operar; todo cambio de configuración va por PR.
 - Añadir servicios o capas nuevas (proxy, bases de datos, monitoreo) sin un requisito y una decisión (ADR) que lo justifiquen.
 - Ejecutar acciones destructivas sobre el mundo (borrar `data/`, restaurar backups, bajar de versión) sin confirmación explícita.
 

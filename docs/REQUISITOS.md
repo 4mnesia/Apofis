@@ -18,8 +18,8 @@ Servidor de **Minecraft Java Edition** con **Paper**, modo **survival con extras
 | Disponibilidad | Bajo demanda | Se enciende cuando se va a jugar |
 | Despliegue | Docker + Docker Compose | Flexibilidad: cambiar versión/plugins/máquina sin reinstalar |
 | Conexión externa | Túnel playit.gg (ver §8) | El ISP usa CGNAT: abrir puertos no funciona |
-| Arquitectura | Compose modular + panel de operaciones ([ARQUITECTURA.md](ARQUITECTURA.md)) | Simple, todo en git, puede crecer sin rehacerse |
-| Panel web | Dockge en stack separado, solo LAN | Operar sin terminal; la configuración sigue en git |
+| Arquitectura | Compose modular + CLI de administración ([ARQUITECTURA.md](ARQUITECTURA.md)) | Simple, todo en git, puede crecer sin rehacerse |
+| Administración | CLI `apofis` en la PC del admin; panel web (Dockge) opcional en Fase 2 | Un panel no puede encender una PC apagada; los scripts viven en git |
 | Repositorio | [4mnesia/Apofis](https://github.com/4mnesia/Apofis), público | La protección de `main` es gratis en repos públicos |
 
 ## 3. Alcance
@@ -57,7 +57,7 @@ Prioridad: **Debe** = imprescindible para lanzar · **Debería** = importante, p
 
 | ID | Requisito | Prioridad |
 |---|---|---|
-| RF-12 | Encender y apagar con un solo comando, también por SSH desde la PC del admin | Debe |
+| RF-12 | Encender y apagar con un solo comando desde la PC del admin (`apofis start` / `apofis stop`) | Debe |
 | RF-13 | Apagado limpio: el mundo se guarda antes de detener el contenedor | Debe |
 | RF-14 | Backups automáticos cada hora mientras está encendido, y uno al apagar | Debe |
 | RF-15 | Copia de los backups **fuera** de la PC del server (otra PC o nube) | Debe |
@@ -65,7 +65,8 @@ Prioridad: **Debe** = imprescindible para lanzar · **Debería** = importante, p
 | RF-17 | Consola de admin sin entrar al juego (RCON por `docker exec`) | Debe |
 | RF-18 | Encender la PC del server en remoto (Wake-on-LAN) | Debería |
 | RF-19 | Pausa automática del server cuando no hay jugadores conectados | Debería |
-| RF-27 | Panel web de gestión: encender/apagar el server, ver logs, abrir la consola y ver uso de recursos | Debe |
+| RF-27 | Panel web de gestión: encender/apagar el server, ver logs, abrir la consola y ver uso de recursos | Podría |
+| RF-28 | Comando `apofis` en la PC del admin con `status` (jugadores, TPS, RAM, último backup), `console`, `logs` y `backup` | Debe |
 
 ### 4.3 Flexibilidad (Docker)
 
@@ -92,7 +93,7 @@ Prioridad: **Debe** = imprescindible para lanzar · **Debería** = importante, p
 | RNF-07 | **Secretos:** contraseña de RCON y clave del túnel en `.env`, excluido de git |
 | RNF-08 | **Mantenibilidad:** README con los comandos de encender, apagar, backup, restaurar y actualizar |
 | RNF-09 | **Coste:** solo herramientas gratuitas; cualquier gasto (dominio, plan de pago del túnel, IP pública) requiere aprobación |
-| RNF-10 | **Panel:** accesible solo desde la LAN, nunca por el túnel; contraseña fuerte; sin acceso para moderadores (entrar al panel = controlar el host) |
+| RNF-10 | **Panel (si se implementa):** accesible solo desde la LAN, nunca por el túnel; contraseña fuerte; sin acceso para moderadores (entrar al panel = controlar el host) |
 
 ## 6. Requisitos de hardware (PC del servidor)
 
@@ -117,8 +118,9 @@ Notas:
 | Imagen del server | `itzg/minecraft-server` con `TYPE=PAPER` | Trae el Java correcto, descarga Paper y plugins |
 | Backups | `itzg/mc-backup` en contenedor aparte | Soporta envío remoto (rclone/restic) para RF-15 |
 | Túnel | Agente de playit.gg en contenedor | Ver §8 |
-| Panel web | Dockge (alternativa: Portainer CE) | Stack separado; ver ADR-002 en [ARQUITECTURA.md](ARQUITECTURA.md) |
-| Administración | OpenSSH (solo clave), git | |
+| CLI de administración | `apofis` en PowerShell, en la PC del admin, vía SSH | Ver §4 de [ARQUITECTURA.md](ARQUITECTURA.md) |
+| Panel web | Dockge (Fase 2, opcional) | Stack separado; ver ADR-002 en [ARQUITECTURA.md](ARQUITECTURA.md) |
+| Acceso al host | OpenSSH (solo clave), git | |
 | Java en el host | **No hace falta** | Va dentro de la imagen; el Java 17 de tu PC no influye |
 
 ## 8. Red y conexión
