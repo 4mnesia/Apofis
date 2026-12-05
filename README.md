@@ -9,5 +9,6 @@ Servidor de Minecraft Java (Paper) para una comunidad de 5–15 jugadores, despl
 - [docs/REQUISITOS.md](docs/REQUISITOS.md): qué se construye y por qué
 - [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md): cómo se construye (servicios, datos, despliegue, decisiones)
 - [docs/CONFIGURACION.md](docs/CONFIGURACION.md): valores base del server, Paper y plugins
+- [docs/PLAYIT.md](docs/PLAYIT.md): cómo configurar el túnel por el que entran los jugadores
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): cómo trabajamos (trunk-based, ramas, PRs)
 - [CLAUDE.md](CLAUDE.md): contexto y reglas para trabajar con IA

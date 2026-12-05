@@ -1,5 +1,6 @@
 # Secretos
 .env
+secrets/
 
 # Datos del servidor (mundo, configs generadas, logs)
 data/
