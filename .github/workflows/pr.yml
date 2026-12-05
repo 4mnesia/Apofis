@@ -1,0 +1,41 @@
+name: PR
+
+# Workflow aparte para poder reaccionar a "edited": corregir el título o la
+# descripción vuelve a ejecutar este check sin relanzar toda la CI.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  trazabilidad:
+    name: trazabilidad
+    # Los PR de Dependabot no tienen issue; un job omitido cuenta como check superado
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Título en Conventional Commits y enlace a un issue
+        # Título y descripción entran por variables de entorno, nunca interpolados
+        # en el script, para evitar inyección de comandos desde un PR
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          ok=true
+          if ! printf '%s' "$TITLE" | grep -Eq '^(feat|fix|docs|chore|refactor|test)(\([a-z0-9-]+\))?!?: .+'; then
+            echo "::error::El título no sigue Conventional Commits. Ejemplo: 'feat(plugins): añadir CoreProtect' (RP-08)"
+            ok=false
+          fi
+          if ! printf '%s' "$BODY" | grep -Eiq '(close[sd]?|fix(e[sd])?|resolve[sd]?) +#[0-9]+'; then
+            echo "::error::La descripción debe enlazar su issue con 'Closes #N' (RP-04)"
+            ok=false
+          fi
+          if [ "$ok" = false ]; then exit 1; fi
+          echo "Título y enlace al issue correctos."

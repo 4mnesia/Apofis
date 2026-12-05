@@ -5,13 +5,17 @@ on:
     branches: [main]
   push:
     branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"  # lunes 06:00 UTC: incluye el escaneo completo del historial
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# En un PR, un push nuevo cancela la ejecución anterior; en main nunca se cancela
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Los nombres de los jobs son los checks obligatorios del ruleset de main:
 # si se renombran, hay que actualizar el ruleset.
@@ -19,37 +23,74 @@ jobs:
   yaml:
     name: yaml
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - name: Instalar yamllint
         run: pipx install yamllint==1.38.0
       - name: Validar YAML
         run: yamllint --strict .
+      - name: Validar workflows (actionlint)
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
 
   compose:
     name: compose
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - name: Validar archivos de Compose
         run: |
           # La plantilla sirve de .env para comprobar que declara todas las variables
           if [ -f .env.example ]; then cp .env.example .env; fi
           found=false
+          fail=false
           for f in docker-compose.yml panel/docker-compose.yml; do
-            if [ -f "$f" ]; then
-              echo "Validando $f"
-              docker compose -f "$f" config --quiet
-              found=true
-            fi
+            [ -f "$f" ] || continue
+            found=true
+            echo "Validando $f"
+            docker compose -f "$f" config --quiet
+            # RF-23: cada imagen con versión fija (un tag distinto de latest, o un digest)
+            while read -r img; do
+              name="${img##*/}"
+              if [[ "$img" == *@sha256:* ]]; then
+                continue
+              elif [[ "$name" != *:* ]]; then
+                echo "::error file=$f::La imagen '$img' no tiene tag fijo (RF-23)"
+                fail=true
+              elif [[ "$name" == *:latest ]]; then
+                echo "::error file=$f::La imagen '$img' usa 'latest' (RF-23)"
+                fail=true
+              fi
+            done < <(docker compose -f "$f" config --images)
           done
           if [ "$found" = false ]; then
             echo "::notice::Todavía no hay archivos de Compose; nada que validar."
           fi
+          if [ "$fail" = true ]; then exit 1; fi
+
+  docs:
+    name: docs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Enlaces internos de la documentación
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8  # v2.9.0
+        with:
+          # --offline: solo enlaces entre archivos del repo; los externos no hacen fallar la CI
+          args: --offline --no-progress './**/*.md'
 
   secretos:
     name: secretos
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -57,6 +98,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
+      # En PR y push escanea los commits nuevos; en schedule y workflow_dispatch, todo el historial
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e  # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
