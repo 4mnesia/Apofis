@@ -49,7 +49,7 @@ flowchart TB
     end
     CLI -->|"Wake-on-LAN"| host
     CLI -->|"SSH: docker compose, rcon-cli"| apofis
-    T -->|"mc:25565"| M
+    T -->|"127.0.0.1:25565 + Proxy Protocol<br/>(red compartida con mc)"| M
     B -->|"RCON: pausar y forzar guardado"| M
     M --- DATA
     B -->|"lee"| DATA
@@ -61,9 +61,9 @@ flowchart TB
 
 | Servicio | Stack | Imagen | Responsabilidad | Puertos | Volúmenes |
 |---|---|---|---|---|---|
-| `mc` | apofis | `itzg/minecraft-server` (tag fijo) | Ejecutar Paper y plugins | 25565 publicado solo en la LAN; RCON 25575 solo en la red interna | `data/` → `/data`; `config/` (se copia a `/data`) |
+| `mc` | apofis | `itzg/minecraft-server` (tag fijo) | Ejecutar Paper y plugins | Ninguno publicado: se entra solo por el túnel (ADR-006); RCON 25575 solo en la red interna | `data/` → `/data`; `config/` (se copia a `/data`) |
 | `backup` | apofis | `itzg/mc-backup` (tag fijo) | Backups periódicos y copia remota | Ninguno | `data/` (lectura), `backups/` |
-| `tunnel` | apofis | Agente oficial de playit.gg (tag fijo) | Túnel saliente hacia playit.gg | Ninguno entrante | Ninguno (clave en `.env`) |
+| `tunnel` | apofis | `ghcr.io/playit-cloud/playit-agent` (tag fijo; imagen firmada con cosign) | Túnel saliente hacia playit.gg. Comparte la red de `mc` (`network_mode: service:mc`), así que el origen del túnel es `127.0.0.1:25565` | Ninguno entrante | Clave del agente como *secret* de Compose (`secrets/`, fuera de git, solo lectura) |
 | `dockge` | panel (Fase 2, opcional) | `louislam/dockge` (tag fijo) | Panel web: encender/apagar stacks, logs, consola, uso de recursos | 5001 publicado solo en la LAN | `docker.sock`, carpeta de stacks, `panel/data/` |
 
 ## 4. CLI `apofis`
@@ -86,7 +86,7 @@ Los datos de conexión (host, usuario SSH, MAC para Wake-on-LAN) van en un archi
 | Qué | Dónde | ¿En git? | Si se pierde |
 |---|---|---|---|
 | Compose, `config/`, scripts, docs | Repo | Sí | `git clone` |
-| Secretos (`.env`) | Host | No | Copia en el gestor de contraseñas del admin |
+| Secretos (`.env` y `secrets/`) | Host | No | Copia en el gestor de contraseñas del admin |
 | Mundo, plugins descargados, logs | `data/` (SSD) | No | Restaurar el último backup |
 | Backups | `backups/` (otro disco) + remoto | No | Copia remota |
 | Config local de la CLI | PC del admin | No | Se vuelve a escribir (no tiene secretos) |
@@ -119,7 +119,8 @@ flowchart LR
 | Superficie | Expuesta a | Control |
 |---|---|---|
 | Minecraft vía túnel | Internet | Whitelist + `online-mode=true` |
-| Minecraft 25565 | LAN | `ufw` solo para la LAN |
+| Minecraft 25565 | Nadie: no se publica en el host | Solo accesible por el túnel; Paper exige la cabecera Proxy Protocol |
+| Clave del agente playit | — | *Secret* de Compose fuera de git. Quien la tenga controla los túneles: si se filtra, se rota ([PLAYIT.md](PLAYIT.md)) |
 | SSH 22 | LAN | La usa la CLI. Solo clave; `ufw` solo para la LAN |
 | RCON 25575 | Red interna de Docker | No se publica |
 | Panel 5001 (Fase 2, si se implementa) | LAN | Contraseña fuerte; `ufw` solo para la LAN. **Quien entra al panel controla el host** (usa `docker.sock`) |
@@ -156,12 +157,12 @@ Apofis/
 ├─ docker-compose.yml      stack apofis: mc, backup, tunnel
 ├─ .env.example            plantilla sin secretos
 ├─ .gitattributes          fuerza LF
-├─ .gitignore              excluye .env, data/, backups/, panel/data/
+├─ .gitignore              excluye .env, secrets/, data/, backups/, panel/data/
 ├─ CLAUDE.md               contexto y reglas para la IA
 └─ README.md               portada y comandos de operación
 ```
 
-Solo existen en el host, fuera de git: `.env`, `data/`, `backups/` (y `panel/data/` si se añade el panel).
+Solo existen en el host, fuera de git: `.env`, `secrets/`, `data/`, `backups/` (y `panel/data/` si se añade el panel).
 
 ## 11. Decisiones
 
@@ -170,5 +171,6 @@ Solo existen en el host, fuera de git: `.env`, `data/`, `backups/` (y `panel/dat
 | ADR-001 | Compose modular | Monolito mínimo; red con proxy Velocity; microservicios | El monolito deja backups y túnel fuera de git (rompe RF-20/RF-24). Velocity sobra para un solo survival. Microservicios no aplican: no hay código propio. |
 | ADR-002 | Administración con la CLI `apofis` (PowerShell + SSH) en el MVP; panel Dockge opcional en Fase 2 | Panel web desde el MVP (Dockge o Portainer); panel de Minecraft completo (Crafty, Pelican) | Con el server bajo demanda, la PC está apagada casi siempre y un panel no puede encenderla. Además solo funciona en la LAN y da control total del host. La CLI enciende con Wake-on-LAN, vive en git y no añade servicios. Si llega el panel, será Dockge, porque trabaja sobre los archivos de Compose y no compite con git. Crafty y Pelican reemplazan `mc` y guardan la configuración en su base de datos. |
 | ADR-003 | Imagen `itzg/minecraft-server` en vez de Dockerfile propio | Dockerfile propio con Paper | Imagen muy usada y mantenida, trae el Java adecuado y descarga Paper y plugins por variables. Un Dockerfile propio es mantenimiento extra sin beneficio. |
-| ADR-004 | Túnel playit.gg | IP pública + abrir puertos; VPN para jugadores | El ISP usa CGNAT. Detalle en [REQUISITOS.md §8](REQUISITOS.md#8-red-y-conexión). |
+| ADR-004 | Túnel playit.gg, plan gratis (decidido el 2026-12-05) | IP pública + abrir puertos; VPN para jugadores | El ISP usa CGNAT; playit funciona igual haya CGNAT o no, sin tocar el router. Detalle en [REQUISITOS.md §8](REQUISITOS.md#8-red-y-conexión). |
 | ADR-005 | Despliegue manual (`git pull` + `compose up`) | CD con runner self-hosted | Pocos cambios; un runner en repo público es un riesgo de seguridad. |
+| ADR-006 | Proxy Protocol v2 y ningún puerto de Minecraft publicado: todos entran por el túnel | Sin Proxy Protocol y 25565 publicado en la LAN | Paper ve la IP real (bans por IP, multicuentas, logs) y el server no expone ningún puerto. A cambio, el admin también entra por el túnel y nadie puede jugar si se cae internet. Si el plan gratis no permite Proxy Protocol, se revisa esta decisión. |

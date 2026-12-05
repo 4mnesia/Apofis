@@ -38,10 +38,11 @@ Valores iniciales del server. Los **técnicos** son una propuesta razonada. Los 
 
 ## 4. Paper — ajustes seguros
 
-En `config/paper-world-defaults.yml`. Ninguno cambia la mecánica del juego.
+En `config/paper-global.yml` y `config/paper-world-defaults.yml`. Ninguno cambia la mecánica del juego.
 
 | Ajuste | Valor | Defecto | Motivo |
 |---|---|---|---|
+| `proxies.proxy-protocol` (global) | `true` | `false` | ADR-006: Paper recibe la IP real desde el túnel. Con esto rechaza cualquier conexión directa sin la cabecera del túnel |
 | `anticheat.anti-xray.enabled` | `true` | `false` | RF-29: evita trampas de minería |
 | `anticheat.anti-xray.engine-mode` | `1` | `1` | Oculta los minerales con muy poco coste de CPU |
 | `environment.optimize-explosions` | `true` | `false` | Explosiones (TNT, creepers) más baratas con el mismo resultado |

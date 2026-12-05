@@ -18,7 +18,7 @@ Servidor de **Minecraft Java Edition** con **Paper**, modo **survival con extras
 | Hosting | PC dedicada en casa con Linux | Sin coste mensual; Linux consume menos que Windows |
 | Disponibilidad | Bajo demanda | Se enciende cuando se va a jugar |
 | Despliegue | Docker + Docker Compose | Flexibilidad: cambiar versión/plugins/máquina sin reinstalar |
-| Conexión externa | Túnel playit.gg (ver §8) | El ISP usa CGNAT: abrir puertos no funciona |
+| Conexión externa | Túnel playit.gg (plan gratis) con Proxy Protocol; todos los jugadores entran por el túnel (ver §8) | El ISP usa CGNAT: abrir puertos no funciona. Decidido el 2026-12-05 |
 | Arquitectura | Compose modular + CLI de administración ([ARQUITECTURA.md](ARQUITECTURA.md)) | Simple, todo en git, puede crecer sin rehacerse |
 | Administración | CLI `apofis` en la PC del admin; panel web (Dockge) opcional en Fase 2 | Un panel no puede encender una PC apagada; los scripts viven en git |
 | Repositorio | [4mnesia/Apofis](https://github.com/4mnesia/Apofis), público | La protección de `main` es gratis en repos públicos |
@@ -117,7 +117,7 @@ Prioridad: **Debe** = imprescindible para lanzar · **Debería** = importante, p
 | RNF-02 | **Arranque:** < 2 min desde el comando de encendido hasta poder entrar (con mundo existente) |
 | RNF-03 | **Pérdida máxima de datos (RPO):** ≤ 1 h de juego |
 | RNF-04 | **Tiempo de restauración (RTO):** ≤ 30 min |
-| RNF-05 | **Seguridad de red:** cero puertos entrantes abiertos en el router; SSH solo con clave y solo desde la LAN; RCON nunca expuesto fuera de Docker |
+| RNF-05 | **Seguridad de red:** cero puertos entrantes abiertos en el router; el server de Minecraft no publica puertos en el host (solo se entra por el túnel); SSH solo con clave y solo desde la LAN; RCON nunca expuesto fuera de Docker |
 | RNF-06 | **Seguridad de host:** contenedores sin root; firewall (ufw) activo; actualizaciones de seguridad automáticas del SO |
 | RNF-07 | **Secretos:** contraseña de RCON y clave del túnel en `.env`, excluido de git |
 | RNF-08 | **Mantenibilidad:** README con los comandos de encender, apagar, backup, restaurar y actualizar |
@@ -156,15 +156,23 @@ Notas:
 
 **Hallazgo (2026-12-04):** el segundo salto hacia internet es `100.92.0.1`, dentro del rango `100.64.0.0/10` reservado para **CGNAT**. Tu proveedor comparte una IP pública entre varios clientes, así que **abrir puertos en el router no funcionará**.
 
+**Decisión (2026-12-05):** se usa el **túnel de playit.gg** independientemente del CGNAT, así que ya no hace falta confirmarlo ni consultar al ISP.
+
 | Opción | Pros | Contras | Veredicto |
 |---|---|---|---|
-| **Túnel playit.gg** | Funciona con CGNAT; sin tocar el router; oculta tu IP; corre como contenedor | Puede sumar algo de latencia; el plan gratis da una dirección genérica | **Recomendada** |
-| Pedir IP pública al ISP | Conexión directa, mínima latencia | Puede tener coste; expone tu IP; requiere abrir el puerto 25565 | Alternativa si playit da mala latencia |
+| **Túnel playit.gg** | Funciona con CGNAT; sin tocar el router; oculta tu IP; corre como contenedor | Puede sumar algo de latencia; el plan gratis da una dirección genérica | **Elegida** |
+| Pedir IP pública al ISP | Conexión directa, mínima latencia | Puede tener coste; expone tu IP; requiere abrir el puerto 25565 | Descartada |
 | VPN (Tailscale/ZeroTier) | Muy segura | Cada uno de los 5–15 jugadores debe instalarla | Descartada para jugadores; útil solo para admin |
 
-A verificar al implementar:
-- Que la latencia a través de playit sea aceptable para los jugadores (objetivo: ping < 80 ms).
-- Que Paper vea la IP real de cada jugador (Proxy Protocol). Sin esto, los bans por IP y los logs pierden utilidad.
+**Configuración elegida:**
+- **Plan gratis.** Incluye túneles de Minecraft Java, con una dirección tipo `nombre.joinmc.link` sin puerto.
+- **Proxy Protocol v2:** Paper ve la IP real de cada jugador, de modo que funcionan los bans por IP, la detección de multicuentas y los logs.
+- **Todos entran por el túnel, también desde casa.** Paper rechaza las conexiones sin la cabecera del túnel, así que el puerto 25565 no se publica en el host. Ver ADR-006 en [ARQUITECTURA.md](ARQUITECTURA.md).
+- La guía paso a paso está en [PLAYIT.md](PLAYIT.md).
+
+**A verificar al implementar (#7):**
+- **Proxy Protocol en el plan gratis:** playit no lo anuncia como exclusivo de Premium, pero tampoco lo confirma. Si no está disponible, se desactiva en ambos lados y se revisa ADR-006.
+- **Latencia aceptable** (objetivo: ping < 80 ms). Los túneles gratis usan enrutado global (anycast); si el ping es malo, la alternativa son los túneles regionales de Premium, que son un gasto y requieren aprobación (RNF-09).
 
 ## 9. Arquitectura
 
@@ -210,7 +218,7 @@ Requisito (RF-14) ─► Issue (#12) ─► Rama (feat/12-backups) ─► PR (Cl
 
 **Pendientes antes de implementar**
 1. Especificaciones de la PC Linux, para compararlas con §6.
-2. Confirmar CGNAT: la IP WAN que muestra el router debe ser distinta de tu IP pública. Preguntar al ISP si ofrece IP pública y a qué coste.
+2. ✅ Conexión externa: decidido playit.gg con Proxy Protocol (2026-12-05); ya no hace falta confirmar el CGNAT (§8).
 3. ✅ Reglas de juego: decididas el 2026-12-04 (§5 de [CONFIGURACION.md](CONFIGURACION.md)). Faltan las normas de convivencia (#11).
 4. Confirmar los plugins "Debería"/"Podría" (economía, mapa web, Discord).
 5. Nombre del server y dirección que usarán los jugadores.
