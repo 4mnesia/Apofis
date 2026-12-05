@@ -1,0 +1,98 @@
+# Configuración base — Apofis
+
+Versión 0.1 · 2026-12-04 · Requisitos: [REQUISITOS.md](REQUISITOS.md) · Arquitectura: [ARQUITECTURA.md](ARQUITECTURA.md)
+
+Valores iniciales del server. Los **técnicos** son una propuesta razonada. Los **de juego** (§5) los decide el admin en [#11](https://github.com/4mnesia/Apofis/issues/11).
+
+## 1. Principios
+
+1. **Valores por defecto salvo motivo.** Cada cambio respecto al defecto se justifica aquí.
+2. **Medir antes de optimizar.** Tras la primera sesión con jugadores se ajusta con datos de spark, no a ciegas.
+3. **Todo declarado en git.** Lo que la imagen permite configurar por variables va en `docker-compose.yml` / `.env`; el resto, en `config/`.
+4. **No cambiar la mecánica del juego por rendimiento** sin acordarlo antes (redstone, granjas, spawns).
+
+## 2. Versión y runtime
+
+| Ajuste | Valor | Motivo |
+|---|---|---|
+| Versión de Minecraft | La última estable que soporten Paper y los plugins esenciales, fijada en `.env` | RF-01, RF-23. Se comprueba al implementar #6 |
+| Build de Paper | Fijado (nunca "el último") | Las actualizaciones son deliberadas |
+| Tag de la imagen | Fijo, variante con el Java que pide esa versión | RF-23 |
+| Memoria de Java (heap) | 6 GB (`MEMORY=6G`); 5 GB si la PC tiene 8 GB | Suficiente para 15 jugadores con plugins. Dar mucha más no mejora el rendimiento y le quita RAM al sistema y a la caché de disco |
+| Flags de la JVM | Flags de Aikar (`USE_AIKAR_FLAGS=true`) | Ajuste estándar del recolector G1 para servers de Minecraft |
+| Límite de memoria del contenedor | Heap + ~1,5 GB | Java usa memoria fuera del heap; un límite demasiado justo provoca cierres por falta de memoria |
+
+## 3. `server.properties` — ajustes técnicos
+
+| Propiedad | Valor | Defecto | Motivo |
+|---|---|---|---|
+| `online-mode` | `true` | `true` | RF-02: solo cuentas oficiales |
+| `white-list` | `true` | `false` | RF-02 |
+| `enforce-whitelist` | `true` | `false` | Expulsa al momento a quien se quite de la lista |
+| `max-players` | `20` | `20` | Margen sobre los 15 previstos |
+| `view-distance` | `10` (`8` si la PC está en el mínimo de hardware) | `10` | Lo que ven los jugadores; cuesta sobre todo red y RAM |
+| `simulation-distance` | `8` | `10` | Lo que "funciona" alrededor de cada jugador (mobs, cultivos, redstone); es lo que más CPU consume. Se baja a `6` solo si spark muestra lag |
+| `enable-rcon` | `true` | `false` | Lo usan la CLI y los backups; el puerto no sale de la red de Docker |
+| `enable-command-block` | `false` | `false` | Sin bloques de comandos en survival |
+| `enable-query` | `false` | `false` | No hace falta |
+
+## 4. Paper — ajustes seguros
+
+En `config/paper-world-defaults.yml`. Ninguno cambia la mecánica del juego.
+
+| Ajuste | Valor | Defecto | Motivo |
+|---|---|---|---|
+| `anticheat.anti-xray.enabled` | `true` | `false` | RF-29: evita trampas de minería |
+| `anticheat.anti-xray.engine-mode` | `1` | `1` | Oculta los minerales con muy poco coste de CPU |
+| `environment.optimize-explosions` | `true` | `false` | Explosiones (TNT, creepers) más baratas con el mismo resultado |
+| `collisions.max-entity-collisions` | `2` | `8` | Menos cálculo con mobs amontonados; apenas se nota al jugar |
+| `chunks.entity-per-chunk-save-limit` | ~16 para flechas, orbes de experiencia y proyectiles | Sin límite | Evita que un chunk con miles de entidades bloquee el guardado |
+| `chunks.prevent-moving-into-unloaded-chunks` | `true` | `false` | Evita lag y errores al moverse muy rápido (elytra) |
+
+**No se tocan de entrada:** implementación de redstone, rangos de despawn, límites de spawn ni tolvas. Cambian la mecánica; solo se ajustan si spark lo justifica y se acuerda en un issue.
+
+## 5. Juego — propuestas (se deciden en #11)
+
+| Ajuste | Propuesta | Alternativas | Notas |
+|---|---|---|---|
+| `difficulty` | `normal` | `easy`, `hard` | `hard` permite morir de hambre y sube el daño |
+| `gamemode` / `hardcore` | `survival` / `false` | — | |
+| `pvp` | `false` | `true`; PvP por zonas más adelante | En un survival de comunidad evita conflictos |
+| `keepInventory` | `false` | `true` | Vanilla. `true` quita tensión pero ahorra frustraciones |
+| `playersSleepingPercentage` | `30` | `100` (vanilla) | Con 15 jugadores es imposible que duerman todos; con el 30 % bastan unos 5 |
+| `spawn-protection` | `0` + claim de admin en el spawn con GriefPrevention | `16` (defecto) | El claim es más flexible: se puede ampliar y dar permisos concretos |
+| Borde del mundo | Radio de 5.000 bloques (10.000 × 10.000) | 3.000–10.000 | Limita el tamaño en disco y lo que hay que pregenerar (RF-09). Estimación: 3–6 GB pregenerado; se mide en #13 |
+| Semilla | Aleatoria | Elegida por la comunidad | |
+| Nether y End | Activados | — | |
+| `motd` | `Apofis` | — | Texto en la lista de servers |
+| `player-idle-timeout` | `0` (no expulsar) | `30` min | Con whitelist no hace falta echar a los AFK; si spark muestra que sus chunks causan lag, se pone 30 |
+
+## 6. Plugins esenciales
+
+### Rangos (LuckPerms)
+
+| Rango | Puede |
+|---|---|
+| `default` (jugador) | Jugar, reclamar terreno, homes, `/tpa`, `/spawn`, `/back` |
+| `mod` | Lo anterior + expulsar, silenciar, banear temporalmente, inspeccionar y revertir con CoreProtect, ver claims ajenos |
+| `admin` | Todo |
+
+### Ajustes clave
+
+| Plugin | Ajuste | Valor inicial | Motivo |
+|---|---|---|---|
+| GriefPrevention | Bloques de claim iniciales y por hora | Valores por defecto | Se ajustan tras la primera semana según el uso |
+| GriefPrevention | Claim de admin en el spawn | Sí | Sustituye a `spawn-protection` |
+| CoreProtect | Retención de registros | Purga mensual de lo que tenga más de 60 días (`/co purge t:60d`) | Controla el tamaño de su base de datos |
+| EssentialsX + EssentialsX Spawn | Módulos | Solo esos dos | `/spawn` vive en el módulo Spawn; el resto no hace falta |
+| EssentialsX | Homes por rango | Jugador 3 · mod 5 · admin sin límite | |
+| LuckPerms | Cómo se versiona | Script de comandos `/lp` en `config/luckperms/` que se aplica al desplegar | LuckPerms guarda los permisos en su base de datos, no en YAML; el script mantiene la trazabilidad |
+| spark | — | Por defecto | Se usa bajo demanda: `/spark tps`, `/spark profiler` |
+
+## 7. A validar en la primera sesión
+
+Los resultados se anotan en el issue de la sesión de prueba del MVP.
+
+- **CPU:** si el MSPT pasa de 40 ms de forma sostenida, bajar `simulation-distance` a 6; si no basta, revisar entidades y granjas con spark.
+- **RAM:** uso del heap tras 1 h; si sobra mucho, bajar a 5 GB.
+- **Red:** ping de cada jugador a través del túnel (objetivo < 80 ms).

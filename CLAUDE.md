@@ -10,6 +10,7 @@ Contexto e instrucciones para Claude (u otra IA) que trabaje en este repo.
 
 - [docs/REQUISITOS.md](docs/REQUISITOS.md): qué se construye y por qué. Cada requisito tiene un ID (`RF-xx`, `RNF-xx`, `RP-xx`).
 - [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md): cómo se construye: servicios, datos, despliegue, seguridad y decisiones (`ADR-xxx`).
+- [docs/CONFIGURACION.md](docs/CONFIGURACION.md): valores base del server. Cualquier valor distinto del defecto debe tener aquí su motivo.
 - **Issues de GitHub:** qué se hace ahora. El tablero indica el estado.
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): cómo se trabaja (trunk-based, ramas, PRs).
 

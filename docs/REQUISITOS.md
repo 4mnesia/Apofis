@@ -1,6 +1,6 @@
 # Requisitos — Apofis (servidor de Minecraft)
 
-Versión 0.2 · 2026-12-04 · Estado: **borrador** · Arquitectura: [ARQUITECTURA.md](ARQUITECTURA.md)
+Versión 0.3 · 2026-12-04 · Estado: **borrador** · Arquitectura: [ARQUITECTURA.md](ARQUITECTURA.md) · Configuración: [CONFIGURACION.md](CONFIGURACION.md)
 
 ## 1. Resumen
 
@@ -33,6 +33,33 @@ Servidor de **Minecraft Java Edition** con **Paper**, modo **survival con extras
 - Disponibilidad 24/7
 - Server público abierto a desconocidos
 
+### MVP (v1.0)
+
+**Objetivo:** un survival que la comunidad puede jugar desde fuera de casa, que se recupera de un desastre y que se opera con un comando.
+
+**Entra:** todos los requisitos **Debe**.
+
+| Área | Requisitos |
+|---|---|
+| Juego | RF-01 a RF-07, RF-29 |
+| Operación | RF-12 a RF-17, RF-28 |
+| Flexibilidad | RF-20 a RF-23 |
+| No funcionales | RNF-01 a RNF-09 |
+| Flujo de trabajo | RP-01 a RP-07, RP-11 a RP-14 |
+
+**Queda para después:** economía (RF-08), pregeneración (RF-09), mapa web (RF-10), Discord (RF-11), Wake-on-LAN (RF-18), pausa automática (RF-19), migración y crecimiento (RF-24 a RF-26) y panel web (RF-27).
+
+**Criterios de salida.** El MVP está terminado cuando:
+
+1. Al menos 5 jugadores de fuera de casa juegan una sesión de 1 h o más por el túnel, sin desconexiones causadas por el server.
+2. Durante esa sesión el TPS se mantiene ≥ 19,5 (informe de spark enlazado en el issue).
+3. Un backup se restaura en un mundo de prueba en ≤ 30 min.
+4. `apofis start` deja el server jugable en < 2 min con la PC encendida, y `apofis stop` deja un backup final.
+5. Una cuenta que no está en la whitelist es rechazada.
+6. No hay ningún puerto abierto en el router y SSH solo acepta clave.
+7. Las reglas están publicadas en `docs/REGLAS.md` y la configuración aplicada según [CONFIGURACION.md](CONFIGURACION.md).
+8. `main` está etiquetado como `v1.0.0`.
+
 ## 4. Requisitos funcionales
 
 Prioridad: **Debe** = imprescindible para lanzar · **Debería** = importante, puede llegar después · **Podría** = opcional.
@@ -48,6 +75,7 @@ Prioridad: **Debe** = imprescindible para lanzar · **Debería** = importante, p
 | RF-05 | Comandos de calidad de vida: `/home`, `/spawn`, `/tpa`, `/back` (EssentialsX) | Debe |
 | RF-06 | Rangos y permisos: jugador, moderador, admin (LuckPerms) | Debe |
 | RF-07 | Diagnóstico de lag (spark) | Debe |
+| RF-29 | Anti-xray activo (motor nativo de Paper) para evitar trampas de minería | Debe |
 | RF-08 | Economía básica y tiendas de jugadores (Vault + EssentialsX Economy + ChestShop o QuickShop) | Debería |
 | RF-09 | Mundo pregenerado en un radio acordado para evitar lag al explorar (Chunky) | Debería |
 | RF-10 | Mapa web del mundo (BlueMap o squaremap) | Podría |
@@ -182,6 +210,6 @@ Requisito (RF-14) ─► Issue (#12) ─► Rama (feat/12-backups) ─► PR (Cl
 **Pendientes antes de implementar**
 1. Especificaciones de la PC Linux, para compararlas con §6.
 2. Confirmar CGNAT: la IP WAN que muestra el router debe ser distinta de tu IP pública. Preguntar al ISP si ofrece IP pública y a qué coste.
-3. Reglas de juego: dificultad, PvP sí/no, `keepInventory`, semilla del mundo.
+3. Reglas de juego: confirmar o cambiar las propuestas de §5 de [CONFIGURACION.md](CONFIGURACION.md) (issue #11).
 4. Confirmar los plugins "Debería"/"Podría" (economía, mapa web, Discord).
 5. Nombre del server y dirección que usarán los jugadores.
