@@ -31,6 +31,11 @@ trap terminar EXIT
 # Quita los códigos de color ANSI (\e[..m) y de Minecraft (§x) que devuelve rcon-cli
 rcon() { docker compose exec -T mc rcon-cli "$@" | tr -d '\r' | sed -E 's/\x1b\[[0-9;]*m//g; s/§.//g'; }
 
+# Busca un patrón (ERE) en el log completo de mc. El log se lee entero antes de
+# buscar: con pipefail, "docker compose logs | grep -q" falla al azar si grep
+# termina antes de que el log acabe de escribirse (SIGPIPE).
+en_log() { grep -qE "$1" <<<"$(docker compose logs mc 2>/dev/null || true)"; }
+
 propiedad() {
   docker compose exec -T mc sh -c "grep -m1 '^$1=' /data/server.properties | cut -d= -f2-" | tr -d '\r'
 }
@@ -47,7 +52,7 @@ comprobar() { # <qué> <obtenido> <esperado>
 esperar_arranque() {
   local i
   for i in $(seq 1 120); do
-    if docker compose logs mc 2>/dev/null | grep -q 'Done ('; then
+    if en_log 'Done \('; then
       echo "✔ Paper listo en ~$((i * 3)) s"
       return 0
     fi
@@ -85,7 +90,7 @@ comprobar "max-players" "$(propiedad max-players)" "20"
 # En 26.3 el PvP es también una regla de juego, y es la que manda
 comprobar "regla de juego pvp (#11)" "$(rcon gamerule pvp | grep -oE '(true|false)$')" "true"
 comprobar "puertos publicados en el host (ADR-006)" "$(docker port "$(docker compose ps -q mc)")" ""
-if docker compose logs mc | grep -qE 'Error occurred while enabling|Could not load .plugins/'; then
+if en_log 'Error occurred while enabling|Could not load .plugins/'; then
   echo "::error::Algún plugin no cargó (ver el log)"
   fallos=$((fallos + 1))
 else
@@ -102,7 +107,7 @@ for p in Essentials EssentialsSpawn LuckPerms CoreProtect GriefPrevention; do
   fi
 done
 # spark responde de forma asíncrona (su salida no llega por RCON): se comprueba en el log
-if docker compose logs mc | grep -q 'bundles the spark profiler'; then
+if en_log 'bundles the spark profiler'; then
   echo "✔ spark disponible, incluido en Paper (RF-07)"
 else
   echo "::error::No se encontró spark en el log de arranque (RF-07)"
@@ -114,7 +119,7 @@ echo "Semilla del mundo de prueba: $semilla_inicial"
 echo "== 3. Apagado limpio (RF-13) =="
 docker compose stop mc
 comprobar "código de salida al apagar" "$(docker inspect -f '{{.State.ExitCode}}' "$(docker compose ps -aq mc)")" "0"
-if docker compose logs mc | grep -qE 'Saving chunks for level|All dimensions are saved'; then
+if en_log 'Saving chunks for level|All dimensions are saved'; then
   echo "✔ El mundo se guardó al apagar"
 else
   echo "::error::No se ve el guardado del mundo en el log de apagado"
@@ -128,7 +133,7 @@ esperar_arranque
 comprobar "misma semilla tras recrear el contenedor" "$(semilla)" "$semilla_inicial"
 
 echo "== Diagnóstico (informativo) =="
-docker compose logs mc | grep -m1 -oE 'running Paper version .*' || true
+grep -m1 -oE 'running Paper version .*' <<<"$(docker compose logs mc 2>/dev/null)" || true
 
 if [ "$fallos" -gt 0 ]; then
   echo "::error::$fallos comprobaciones fallaron"
