@@ -14,6 +14,7 @@ Servidor de **Minecraft Java Edition** con **Paper**, modo **survival con extras
 | Software del server | Paper | Mejor rendimiento que vanilla y admite plugins; los jugadores no instalan nada |
 | Estilo | Survival + protección, homes, tpa, economía | Típico de server de comunidad |
 | Reglas de juego | Difícil, PvP en todo el mundo salvo el spawn, sin `keepInventory`, sin borde | Decidido en #11; detalle en [CONFIGURACION.md](CONFIGURACION.md) §5 |
+| Versión del server | Última estable de Paper (26.3) + ViaVersion para que entren clientes más nuevos | Decidido el 2026-12-21: Paper 26.4.1 está en alpha y 3 de los 5 plugins aún no lo soportan (ADR-007) |
 | Jugadores | 5–15 simultáneos, con whitelist | Comunidad cerrada, no pública |
 | Hosting | PC dedicada en casa con Linux | Sin coste mensual; Linux consume menos que Windows |
 | Disponibilidad | Bajo demanda | Se enciende cuando se va a jugar |
@@ -42,7 +43,7 @@ Servidor de **Minecraft Java Edition** con **Paper**, modo **survival con extras
 
 | Área | Requisitos |
 |---|---|
-| Juego | RF-01 a RF-07, RF-29 |
+| Juego | RF-01 a RF-07, RF-29, RF-30 |
 | Operación | RF-12 a RF-17, RF-28 |
 | Flexibilidad | RF-20 a RF-23 |
 | No funcionales | RNF-01 a RNF-09 |
@@ -77,6 +78,7 @@ Prioridad: **Debe** = imprescindible para lanzar · **Debería** = importante, p
 | RF-06 | Rangos y permisos: jugador, moderador, admin (LuckPerms) | Debe |
 | RF-07 | Diagnóstico de lag (spark) | Debe |
 | RF-29 | Anti-xray activo (motor nativo de Paper) para evitar trampas de minería | Debe |
+| RF-30 | Los jugadores pueden entrar con la última versión de Minecraft aunque el server use una anterior (ViaVersion) | Debe |
 | RF-08 | Economía básica y tiendas de jugadores (Vault + EssentialsX Economy + ChestShop o QuickShop) | Debería |
 | RF-09 | Pregenerar un radio central alrededor del spawn para evitar lag al explorar (Chunky). El mundo no tiene borde | Debería |
 | RF-10 | Mapa web del mundo (BlueMap o squaremap) | Podría |

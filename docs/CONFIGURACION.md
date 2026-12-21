@@ -15,8 +15,8 @@ Valores iniciales del server. Los **técnicos** son una propuesta razonada. Los 
 
 | Ajuste | Valor | Motivo |
 |---|---|---|
-| Versión de Minecraft | **26.3**, fijada en `docker-compose.yml` | RF-01, RF-23. A 2026-12-05 es la única con soporte de Paper (la 26.2 lo perdió el 2026-11-03) |
-| Build de Paper | **273** (canal estable, 2026-12-01) | Las actualizaciones son deliberadas |
+| Versión de Minecraft | **26.3**, fijada en `docker-compose.yml` | RF-01, RF-23. Es la última estable de Paper: la 26.4.1 solo tiene builds alpha (2026-12-21). Los clientes 26.4.1 entran con ViaVersion (RF-30, ADR-007) |
+| Build de Paper | **277** (canal estable, 2026-12-12) | Las actualizaciones son deliberadas |
 | Imagen | `itzg/minecraft-server`, variante `java25`, con el tag fijado en `docker-compose.yml` | RF-23. Paper 26.3 exige Java 25. El tag exacto no se repite aquí porque Dependabot lo actualiza en el compose |
 | Memoria de Java (heap) | 6 GB (`MEMORY=6G`); 5 GB si la PC tiene 8 GB | Suficiente para 15 jugadores con plugins. Dar mucha más no mejora el rendimiento y le quita RAM al sistema y a la caché de disco |
 | Flags de la JVM | Las que **recomienda Paper para 26.3**, publicadas en su API (`JVM_XX_OPTS`) | Fuente oficial y específica de la versión, en lugar de las flags genéricas de Aikar. Al subir de versión se revisan |
@@ -101,8 +101,7 @@ Las versiones exactas viven en `docker-compose.yml`; la imagen descarga los plug
 
 | Plugin | De dónde sale | Cómo se fija |
 |---|---|---|
-| LuckPerms, CoreProtect, GriefPrevention | Modrinth (`MODRINTH_PROJECTS`) | Por **ID de versión**, que identifica un archivo concreto |
-| EssentialsX + EssentialsX Spawn | Build de desarrollo oficial, del repo Maven de snapshots de EssentialsX (`PLUGINS`) | Por URL con fecha y número de build. Es temporal hasta que exista versión estable para 26.3 (RF-01, #35) |
+| LuckPerms, CoreProtect, GriefPrevention, EssentialsX, EssentialsX Spawn, ViaVersion | Modrinth (`MODRINTH_PROJECTS`), todos en versión estable | Por **ID de versión**, que identifica un archivo concreto |
 | spark | Viene **incluido en Paper** | No se instala aparte (RF-07) |
 
 **Cómo se actualizan:** Dependabot no ve estas versiones, así que se suben a mano con un PR que cambie el ID o la URL. La prueba de arranque de la CI comprueba que los cinco plugins cargan y que spark responde. Si un plugin cambia el formato de sus datos, se hace backup antes de desplegar.
