@@ -98,7 +98,7 @@ else
 fi
 # Plugins esenciales (#8)
 plugins=$(rcon plugins)
-for p in Essentials EssentialsSpawn LuckPerms CoreProtect GriefPrevention; do
+for p in Essentials EssentialsSpawn LuckPerms CoreProtect GriefPrevention ViaVersion; do
   if grep -qw "$p" <<<"$plugins"; then
     echo "✔ Plugin cargado: $p"
   else

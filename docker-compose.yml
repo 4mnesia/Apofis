@@ -16,10 +16,11 @@ services:
       EULA: "true"
       TZ: ${TZ:-UTC}
 
-      # Versión fija (RF-01, RF-23): última con soporte de Paper
+      # Versión fija (RF-01, RF-23): última estable de Paper. Los clientes más
+      # nuevos entran gracias a ViaVersion (RF-30, ADR-007)
       TYPE: PAPER
       VERSION: "26.3"
-      PAPER_BUILD: "273"
+      PAPER_BUILD: "277"
 
       # JVM (CONFIGURACION §2): flags recomendadas por Paper para 26.3
       MEMORY: ${MEMORY:-6G}
@@ -63,11 +64,9 @@ services:
         luckperms:kDV5uNjT
         coreprotect:PTDli43x
         griefprevention:MtwPHMAS
-      # EssentialsX aún no tiene versión estable para 26.3: build de desarrollo
-      # oficial (repo Maven de snapshots) fijada por fecha (RF-01). Ver #35.
-      PLUGINS: |
-        https://repo.essentialsx.net/snapshots/net/essentialsx/EssentialsX/2.22.1-SNAPSHOT/EssentialsX-2.22.1-20261219.022115-35.jar
-        https://repo.essentialsx.net/snapshots/net/essentialsx/EssentialsXSpawn/2.22.1-SNAPSHOT/EssentialsXSpawn-2.22.1-20261219.022115-35.jar
+        essentialsx:B0EYVC8h
+        essentialsx-spawn:FLW2BHfp
+        viaversion:kKCCUxhD
 
       # Ajustes de Paper (CONFIGURACION §4, #34): parches que cambian solo las
       # claves indicadas sobre la configuración por defecto (config/patches/)
