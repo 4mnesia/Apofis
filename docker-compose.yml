@@ -69,6 +69,14 @@ services:
         https://repo.essentialsx.net/snapshots/net/essentialsx/EssentialsX/2.22.1-SNAPSHOT/EssentialsX-2.22.1-20261219.022115-35.jar
         https://repo.essentialsx.net/snapshots/net/essentialsx/EssentialsXSpawn/2.22.1-SNAPSHOT/EssentialsXSpawn-2.22.1-20261219.022115-35.jar
 
+      # Ajustes de Paper (CONFIGURACION §4, #34): parches que cambian solo las
+      # claves indicadas sobre la configuración por defecto (config/patches/)
+      PATCH_DEFINITIONS: /patches
+      # Reglas de juego que no son propiedades del server (CONFIGURACION §5).
+      # Se ejecutan en cada arranque, así que deben ser idempotentes
+      RCON_CMDS_STARTUP: |
+        gamerule playersSleepingPercentage 30
+
       ENABLE_ROLLING_LOGS: "true"
     secrets:
       - rcon_password
@@ -76,6 +84,7 @@ services:
     # por el túnel de playit (ADR-006, #7)
     volumes:
       - ./data:/data
+      - ./config/patches:/patches:ro
 
 secrets:
   rcon_password:

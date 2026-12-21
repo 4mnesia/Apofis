@@ -38,7 +38,9 @@ Valores iniciales del server. Los **técnicos** son una propuesta razonada. Los 
 
 ## 4. Paper — ajustes seguros
 
-En `config/paper-global.yml` y `config/paper-world-defaults.yml`. Ninguno cambia la mecánica del juego.
+En `paper-global.yml` y `paper-world-defaults.yml`. Ninguno cambia la mecánica del juego.
+
+**Cómo se aplican:** con parches JSON en `config/patches/`, que cambian solo las claves indicadas sobre la configuración por defecto de Paper; nunca se copia el archivo entero. La imagen descarga antes la configuración por defecto de la versión, así que los parches funcionan desde el primer arranque. `proxies.proxy-protocol` se activa junto con el túnel (#7), porque desactiva la entrada directa.
 
 | Ajuste | Valor | Defecto | Motivo |
 |---|---|---|---|
@@ -47,7 +49,7 @@ En `config/paper-global.yml` y `config/paper-world-defaults.yml`. Ninguno cambia
 | `anticheat.anti-xray.engine-mode` | `1` | `1` | Oculta los minerales con muy poco coste de CPU |
 | `environment.optimize-explosions` | `true` | `false` | Explosiones (TNT, creepers) más baratas con el mismo resultado |
 | `collisions.max-entity-collisions` | `2` | `8` | Menos cálculo con mobs amontonados; apenas se nota al jugar |
-| `chunks.entity-per-chunk-save-limit` | ~16 para flechas, orbes de experiencia y proyectiles | Sin límite | Evita que un chunk con miles de entidades bloquee el guardado |
+| `chunks.entity-per-chunk-save-limit` | 16 para flechas, orbes de experiencia, bolas de nieve y bolas de fuego; **las perlas de ender sin límite** | Sin límite | Evita que un chunk con miles de entidades bloquee el guardado. Las perlas no se limitan para no romper las cámaras de perlas (principio 4) |
 | `chunks.prevent-moving-into-unloaded-chunks` | `true` | `false` | Evita lag y errores al moverse muy rápido (elytra) |
 
 **No se tocan de entrada:** implementación de redstone, rangos de despawn, límites de spawn ni tolvas. Cambian la mecánica; solo se ajustan si spark lo justifica y se acuerda en un issue.
@@ -62,7 +64,7 @@ Decidido por el admin el 2026-12-04 ([#11](https://github.com/4mnesia/Apofis/iss
 | `gamemode` / `hardcore` | `survival` / `false` | Morir no expulsa del server |
 | `pvp` | `true` | PvP en todo el mundo, también dentro de los claims. Única excepción: el spawn. En 26.3 existe como propiedad y como regla de juego `pvp`; ambas están en `true` (lo comprueba la CI) |
 | `keepInventory` | `false` | Al morir se sueltan los objetos (vanilla) |
-| `playersSleepingPercentage` | `30` | Con 15 jugadores bastan unos 5 |
+| `playersSleepingPercentage` | `30` | Con 15 jugadores bastan unos 5. Es una regla de juego, no una propiedad: se aplica por RCON en cada arranque (`RCON_CMDS_STARTUP`) |
 | `spawn-protection` | `0` | El spawn se protege con un claim de admin de GriefPrevention (bloques y PvP) |
 | Borde del mundo | Sin borde | Ver consecuencias abajo |
 | Semilla | Aleatoria | |

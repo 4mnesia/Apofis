@@ -4,7 +4,7 @@ Versión 0.2 · 2026-12-04 · Requisitos: [REQUISITOS.md](REQUISITOS.md)
 
 ## 1. Estilo: compose modular + CLI de administración
 
-Un solo host, un solo repo y un stack de Docker Compose. En Fase 2 se podrá añadir un segundo stack opcional para un panel web. Cada contenedor tiene **una única responsabilidad** y usa una **imagen existente y mantenida**. No escribimos servicios propios: el "código" del proyecto es configuración y el comando de administración `apofis`.
+Un solo host, un solo repo y un stack de Docker Compose. En Fase 2 se podrá añadir un segundo stack opcional para **un** panel web. Cada contenedor tiene **una única responsabilidad** y usa una **imagen existente y mantenida**. No escribimos servicios propios: el "código" del proyecto es configuración y el comando de administración `apofis`.
 
 No son microservicios. No hay servicios propios que dividir, escalar ni comunicar entre sí. Son piezas estándar (server, backups, túnel) conectadas por Compose y operadas desde la PC del admin con un comando.
 
@@ -149,7 +149,8 @@ Apofis/
 │  ├─ ISSUE_TEMPLATE/      plantillas: tarea, bug, solicitud de plugin
 │  ├─ workflows/           CI (GitHub Actions)
 │  └─ pull_request_template.md
-├─ config/                 configs del server y plugins (se copian a data/)
+├─ config/
+│  └─ patches/             parches JSON sobre la configuración por defecto (Paper, plugins)
 ├─ docs/                   toda la documentación
 ├─ panel/                  (Fase 2, opcional) stack del panel
 ├─ scripts/

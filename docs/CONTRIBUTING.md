@@ -36,7 +36,7 @@ Cada PR contra `main` ejecuta cinco checks obligatorios ([ci.yml](../.github/wor
 | Check | Qué valida | Probarlo en local |
 |---|---|---|
 | `yaml` | Sintaxis y estilo de todos los YAML ([.yamllint.yml](../.yamllint.yml)), los workflows con actionlint y los scripts de shell con shellcheck | `yamllint --strict .`, `actionlint` y `shellcheck` |
-| `compose` | Que los archivos de Compose sean válidos usando `.env.example` como `.env`, y que ninguna imagen use `latest` ni le falte el tag (RF-23) | `docker compose config -q` |
+| `compose` | Que los archivos de Compose sean válidos usando `.env.example` como `.env`, que ninguna imagen use `latest` ni le falte el tag (RF-23), y que los parches de `config/patches/` sean JSON válido | `docker compose config -q` |
 | `docs` | Que ningún enlace entre archivos del repo esté roto (los enlaces externos no se comprueban) | `lychee --offline './**/*.md'` |
 | `secretos` | Que no haya contraseñas, tokens ni claves en los commits (gitleaks) | `gitleaks git .` |
 | `trazabilidad` | Que el título del PR siga Conventional Commits y la descripción enlace su issue (`Closes #N`) | — |
