@@ -89,6 +89,22 @@ if docker compose logs mc | grep -qE 'Error occurred while enabling|Could not lo
 else
   echo "✔ Ningún plugin con errores de carga"
 fi
+# Plugins esenciales (#8). Se quitan los códigos de color (§x) de la salida de RCON
+plugins=$(rcon plugins | sed 's/§.//g')
+for p in Essentials EssentialsSpawn LuckPerms CoreProtect GriefPrevention; do
+  if grep -qw "$p" <<<"$plugins"; then
+    echo "✔ Plugin cargado: $p"
+  else
+    echo "::error::Falta el plugin $p. Lista recibida: $plugins"
+    fallos=$((fallos + 1))
+  fi
+done
+if rcon spark tps | sed 's/§.//g' | grep -qi 'tps'; then
+  echo "✔ spark responde (RF-07)"
+else
+  echo "::error::spark no responde a 'spark tps' (RF-07)"
+  fallos=$((fallos + 1))
+fi
 semilla_inicial=$(semilla)
 echo "Semilla del mundo de prueba: $semilla_inicial"
 
