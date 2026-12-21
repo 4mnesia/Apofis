@@ -17,7 +17,7 @@ Valores iniciales del server. Los **técnicos** son una propuesta razonada. Los 
 |---|---|---|
 | Versión de Minecraft | **26.3**, fijada en `docker-compose.yml` | RF-01, RF-23. A 2026-12-05 es la única con soporte de Paper (la 26.2 lo perdió el 2026-11-03) |
 | Build de Paper | **273** (canal estable, 2026-12-01) | Las actualizaciones son deliberadas |
-| Imagen | `itzg/minecraft-server:2026.11.1-java25` | RF-23. Paper 26.3 exige Java 25 |
+| Imagen | `itzg/minecraft-server`, variante `java25`, con el tag fijado en `docker-compose.yml` | RF-23. Paper 26.3 exige Java 25. El tag exacto no se repite aquí porque Dependabot lo actualiza en el compose |
 | Memoria de Java (heap) | 6 GB (`MEMORY=6G`); 5 GB si la PC tiene 8 GB | Suficiente para 15 jugadores con plugins. Dar mucha más no mejora el rendimiento y le quita RAM al sistema y a la caché de disco |
 | Flags de la JVM | Las que **recomienda Paper para 26.3**, publicadas en su API (`JVM_XX_OPTS`) | Fuente oficial y específica de la versión, en lugar de las flags genéricas de Aikar. Al subir de versión se revisan |
 | Límite de memoria del contenedor | Heap + ~1,5 GB | Java usa memoria fuera del heap; un límite demasiado justo provoca cierres por falta de memoria |
@@ -93,6 +93,18 @@ GriefPrevention puede traer alguna de estas protecciones activada por defecto en
 
 ## 6. Plugins esenciales
 
+### Origen y versiones
+
+Las versiones exactas viven en `docker-compose.yml`; la imagen descarga los plugins al arrancar y nunca se copian a mano.
+
+| Plugin | De dónde sale | Cómo se fija |
+|---|---|---|
+| LuckPerms, CoreProtect, GriefPrevention | Modrinth (`MODRINTH_PROJECTS`) | Por **ID de versión**, que identifica un archivo concreto |
+| EssentialsX + EssentialsX Spawn | Build de desarrollo oficial, del repo Maven de snapshots de EssentialsX (`PLUGINS`) | Por URL con fecha y número de build. Es temporal hasta que exista versión estable para 26.3 (RF-01, #35) |
+| spark | Viene **incluido en Paper** | No se instala aparte (RF-07) |
+
+**Cómo se actualizan:** Dependabot no ve estas versiones, así que se suben a mano con un PR que cambie el ID o la URL. La prueba de arranque de la CI comprueba que los cinco plugins cargan y que spark responde. Si un plugin cambia el formato de sus datos, se hace backup antes de desplegar.
+
 ### Rangos (LuckPerms)
 
 | Rango | Puede |
@@ -111,7 +123,7 @@ GriefPrevention puede traer alguna de estas protecciones activada por defecto en
 | EssentialsX + EssentialsX Spawn | Módulos | Solo esos dos | `/spawn` vive en el módulo Spawn; el resto no hace falta |
 | EssentialsX | Homes por rango | Jugador 3 · mod 5 · admin sin límite | |
 | LuckPerms | Cómo se versiona | Script de comandos `/lp` en `config/luckperms/` que se aplica al desplegar | LuckPerms guarda los permisos en su base de datos, no en YAML; el script mantiene la trazabilidad |
-| spark | — | Por defecto | Se usa bajo demanda: `/spark tps`, `/spark profiler` |
+| spark | — | Por defecto (incluido en Paper) | Se usa bajo demanda: `/spark tps`, `/spark profiler` |
 
 ## 7. A validar en la primera sesión
 
