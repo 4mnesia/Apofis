@@ -108,11 +108,15 @@ Las versiones exactas viven en `docker-compose.yml`; la imagen descarga los plug
 
 ### Rangos (LuckPerms)
 
-| Rango | Puede |
-|---|---|
-| `default` (jugador) | Jugar, reclamar terreno, homes, `/tpa`, `/spawn`, `/back` |
-| `mod` | Lo anterior + expulsar, silenciar, banear temporalmente, inspeccionar y revertir con CoreProtect, ver claims ajenos |
-| `admin` | Todo |
+| Rango | Puede | Permisos |
+|---|---|---|
+| `default` (jugador) | Jugar, reclamar terreno, hasta 3 homes, `/tpa`, `/spawn`, `/back`, mensajes privados, `/list`, `/rules` | `essentials.home`, `sethome`, `delhome`, `sethome.multiple`, `tpa`, `tpaccept`, `tpdeny`, `spawn`, `back`, `msg`, `r`, `list`, `help`, `rules`, `motd`. Crear claims ya viene permitido por GriefPrevention |
+| `mod` (hereda de jugador) | Lo anterior + 5 homes, expulsar, silenciar, banear temporalmente y desbanear, inspeccionar, consultar, revertir y restaurar con CoreProtect, ver claims ajenos | `essentials.sethome.multiple.vip`, `kick`, `mute`, `tempban`, `unban`, `coreprotect.inspect`, `lookup`, `rollback`, `restore`, `griefprevention.claimslistother` |
+| `admin` (hereda de mod) | Todo, incluidos homes sin límite | `*` |
+
+**Decisión a revisar:** `/back` solo devuelve al jugador al punto previo a un teletransporte, **no al lugar de su muerte** (`essentials.back.ondeath` sin conceder). Con dificultad difícil, PvP y pérdida de inventario, volver a la muerte con un comando le quitaría mucho riesgo a morir. Se activa añadiendo ese permiso al rango jugador.
+
+**Cómo se aplican:** los permisos son comandos `lp` en `RCON_CMDS_STARTUP` del compose (versionados y revisables en cada PR), y se ejecutan en cada arranque. **Quitar una línea no quita el permiso**, porque LuckPerms lo guarda en su base de datos: hay que añadir `lp group <rango> permission unset <permiso>`. Asignar un rango a alguien es una operación, no configuración: `lp user <nombre> parent add mod` desde la consola. Los admins además son op (`OPS` en `.env`).
 
 ### Ajustes clave
 
@@ -122,8 +126,8 @@ Las versiones exactas viven en `docker-compose.yml`; la imagen descarga los plug
 | GriefPrevention | Claim de admin en el spawn | Sí | Sustituye a `spawn-protection` |
 | CoreProtect | Retención de registros | Purga mensual de lo que tenga más de 60 días (`/co purge t:60d`) | Controla el tamaño de su base de datos |
 | EssentialsX + EssentialsX Spawn | Módulos | Solo esos dos | `/spawn` vive en el módulo Spawn; el resto no hace falta |
-| EssentialsX | Homes por rango | Jugador 3 · mod 5 · admin sin límite | |
-| LuckPerms | Cómo se versiona | Script de comandos `/lp` en `config/luckperms/` que se aplica al desplegar | LuckPerms guarda los permisos en su base de datos, no en YAML; el script mantiene la trazabilidad |
+| EssentialsX | Homes por rango | Jugador 3 · mod 5 · admin sin límite | Usa los grupos que ya trae su config por defecto (`default: 3`, `vip: 5`) mediante permisos, sin tocar su config |
+| LuckPerms | Cómo se versiona | Comandos `lp` en `RCON_CMDS_STARTUP` del compose | LuckPerms guarda los permisos en su base de datos, no en YAML; los comandos versionados mantienen la trazabilidad |
 | spark | — | Por defecto (incluido en Paper) | Se usa bajo demanda: `/spark tps`, `/spark profiler` |
 
 ## 7. A validar en la primera sesión

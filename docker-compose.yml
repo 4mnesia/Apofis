@@ -71,10 +71,44 @@ services:
       # Ajustes de Paper (CONFIGURACION §4, #34): parches que cambian solo las
       # claves indicadas sobre la configuración por defecto (config/patches/)
       PATCH_DEFINITIONS: /patches
-      # Reglas de juego que no son propiedades del server (CONFIGURACION §5).
-      # Se ejecutan en cada arranque, así que deben ser idempotentes
+      # Comandos que se ejecutan en cada arranque, así que deben ser idempotentes.
+      # - Reglas de juego que no son propiedades del server (CONFIGURACION §5)
+      # - Rangos de LuckPerms (CONFIGURACION §6, #37). Quitar una línea NO quita el
+      #   permiso de la base de datos de LuckPerms: hay que añadir un "permission unset"
       RCON_CMDS_STARTUP: |
         gamerule players_sleeping_percentage 30
+        lp creategroup mod
+        lp creategroup admin
+        lp group mod parent add default
+        lp group admin parent add mod
+        lp group mod setweight 10
+        lp group admin setweight 20
+        lp group default permission set essentials.home true
+        lp group default permission set essentials.sethome true
+        lp group default permission set essentials.delhome true
+        lp group default permission set essentials.sethome.multiple true
+        lp group default permission set essentials.tpa true
+        lp group default permission set essentials.tpaccept true
+        lp group default permission set essentials.tpdeny true
+        lp group default permission set essentials.spawn true
+        lp group default permission set essentials.back true
+        lp group default permission set essentials.msg true
+        lp group default permission set essentials.r true
+        lp group default permission set essentials.list true
+        lp group default permission set essentials.help true
+        lp group default permission set essentials.rules true
+        lp group default permission set essentials.motd true
+        lp group mod permission set essentials.sethome.multiple.vip true
+        lp group mod permission set essentials.kick true
+        lp group mod permission set essentials.mute true
+        lp group mod permission set essentials.tempban true
+        lp group mod permission set essentials.unban true
+        lp group mod permission set coreprotect.inspect true
+        lp group mod permission set coreprotect.lookup true
+        lp group mod permission set coreprotect.rollback true
+        lp group mod permission set coreprotect.restore true
+        lp group mod permission set griefprevention.claimslistother true
+        lp group admin permission set * true
 
       ENABLE_ROLLING_LOGS: "true"
     secrets:

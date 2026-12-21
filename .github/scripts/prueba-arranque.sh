@@ -126,6 +126,24 @@ comprobar "prevent-moving-into-unloaded-chunks" "$(valor_paper '.chunks."prevent
 regla_dormir() { rcon gamerule players_sleeping_percentage | grep -oE '[0-9]+$' || true; }
 for _ in 1 2 3 4 5 6; do [ "$(regla_dormir)" = "30" ] && break; sleep 2; done
 comprobar "regla players_sleeping_percentage (#11)" "$(regla_dormir)" "30"
+# Rangos de LuckPerms (#37): se crean con RCON_CMDS_STARTUP, después de la regla anterior
+for _ in 1 2 3 4 5 6 7 8 9 10; do grep -qw admin <<<"$(rcon lp listgroups)" && break; sleep 2; done
+grupos=$(rcon lp listgroups)
+for g in default mod admin; do
+  if grep -qw "$g" <<<"$grupos"; then echo "✔ Rango de LuckPerms: $g"; else
+    echo "::error::Falta el rango $g en LuckPerms. Respuesta: $(tr '\n' ' ' <<<"$grupos")"
+    fallos=$((fallos + 1))
+  fi
+done
+permiso() { # <grupo> <permiso>: "true" si el grupo lo tiene activado
+  if grep -qi 'true' <<<"$(rcon lp group "$1" permission check "$2")"; then echo true; else echo false; fi
+}
+comprobar "jugador puede /home" "$(permiso default essentials.home)" "true"
+comprobar "jugador puede /tpa" "$(permiso default essentials.tpa)" "true"
+comprobar "jugador puede /spawn" "$(permiso default essentials.spawn)" "true"
+comprobar "mod puede revertir con CoreProtect" "$(permiso mod coreprotect.rollback)" "true"
+comprobar "jugador NO puede revertir con CoreProtect" "$(permiso default coreprotect.rollback)" "false"
+comprobar "admin tiene todos los permisos" "$(permiso admin '*')" "true"
 
 semilla_inicial=$(semilla)
 echo "Semilla del mundo de prueba: $semilla_inicial"
