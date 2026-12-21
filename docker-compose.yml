@@ -7,7 +7,7 @@ name: apofis
 
 services:
   mc:
-    image: itzg/minecraft-server:2026.11.1-java25
+    image: itzg/minecraft-server:2026.12.0-java25
     restart: unless-stopped
     # Margen para que Paper guarde el mundo al apagarse (RF-13)
     stop_grace_period: 2m
