@@ -75,7 +75,7 @@ services:
       # Reglas de juego que no son propiedades del server (CONFIGURACION §5).
       # Se ejecutan en cada arranque, así que deben ser idempotentes
       RCON_CMDS_STARTUP: |
-        gamerule playersSleepingPercentage 30
+        gamerule players_sleeping_percentage 30
 
       ENABLE_ROLLING_LOGS: "true"
     secrets:

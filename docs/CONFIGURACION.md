@@ -63,8 +63,8 @@ Decidido por el admin el 2026-12-04 ([#11](https://github.com/4mnesia/Apofis/iss
 | `difficulty` | `hard` | Más daño, se puede morir de hambre y los zombis rompen puertas |
 | `gamemode` / `hardcore` | `survival` / `false` | Morir no expulsa del server |
 | `pvp` | `true` | PvP en todo el mundo, también dentro de los claims. Única excepción: el spawn. En 26.3 existe como propiedad y como regla de juego `pvp`; ambas están en `true` (lo comprueba la CI) |
-| `keepInventory` | `false` | Al morir se sueltan los objetos (vanilla) |
-| `playersSleepingPercentage` | `30` | Con 15 jugadores bastan unos 5. Es una regla de juego, no una propiedad: se aplica por RCON en cada arranque (`RCON_CMDS_STARTUP`) |
+| `keep_inventory` | `false` | Al morir se sueltan los objetos (vanilla) |
+| `players_sleeping_percentage` | `30` | Con 15 jugadores bastan unos 5. Desde 1.21.11 las reglas usan nombres en `snake_case` (antes `playersSleepingPercentage`). Es una regla de juego, no una propiedad: se aplica por RCON en cada arranque (`RCON_CMDS_STARTUP`) |
 | `spawn-protection` | `0` | El spawn se protege con un claim de admin de GriefPrevention (bloques y PvP) |
 | Borde del mundo | Sin borde | Ver consecuencias abajo |
 | Semilla | Aleatoria | |

@@ -123,9 +123,9 @@ comprobar "límite de flechas por chunk" "$(valor_paper '.chunks."entity-per-chu
 comprobar "perlas de ender sin límite (cámaras de perlas)" "$(valor_paper '.chunks."entity-per-chunk-save-limit".ender_pearl')" "-1"
 comprobar "prevent-moving-into-unloaded-chunks" "$(valor_paper '.chunks."prevent-moving-into-unloaded-chunks"')" "true"
 # RCON_CMDS_STARTUP se ejecuta unos segundos después de "Done": se reintenta
-regla_dormir() { rcon gamerule playersSleepingPercentage | grep -oE '[0-9]+$' || true; }
+regla_dormir() { rcon gamerule players_sleeping_percentage | grep -oE '[0-9]+$' || true; }
 for _ in 1 2 3 4 5 6; do [ "$(regla_dormir)" = "30" ] && break; sleep 2; done
-comprobar "regla playersSleepingPercentage (#11)" "$(regla_dormir)" "30"
+comprobar "regla players_sleeping_percentage (#11)" "$(regla_dormir)" "30"
 
 semilla_inicial=$(semilla)
 echo "Semilla del mundo de prueba: $semilla_inicial"
