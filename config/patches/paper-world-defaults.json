@@ -1,0 +1,16 @@
+{
+  "$schema": "https://itzg.github.io/mc-image-helper/schemas/patch-definition.json",
+  "file": "/data/config/paper-world-defaults.yml",
+  "ops": [
+    { "$set": { "path": "$.anticheat['anti-xray'].enabled", "value": true } },
+    { "$set": { "path": "$.anticheat['anti-xray']['engine-mode']", "value": 1 } },
+    { "$set": { "path": "$.environment['optimize-explosions']", "value": true } },
+    { "$set": { "path": "$.collisions['max-entity-collisions']", "value": 2 } },
+    { "$set": { "path": "$.chunks['entity-per-chunk-save-limit'].arrow", "value": 16 } },
+    { "$set": { "path": "$.chunks['entity-per-chunk-save-limit'].experience_orb", "value": 16 } },
+    { "$set": { "path": "$.chunks['entity-per-chunk-save-limit'].snowball", "value": 16 } },
+    { "$set": { "path": "$.chunks['entity-per-chunk-save-limit'].fireball", "value": 16 } },
+    { "$set": { "path": "$.chunks['entity-per-chunk-save-limit'].small_fireball", "value": 16 } },
+    { "$set": { "path": "$.chunks['prevent-moving-into-unloaded-chunks']", "value": true } }
+  ]
+}

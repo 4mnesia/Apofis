@@ -113,6 +113,20 @@ else
   echo "::error::No se encontró spark en el log de arranque (RF-07)"
   fallos=$((fallos + 1))
 fi
+# Ajustes de Paper aplicados por los parches de config/patches/ (#34)
+paper=$(docker compose exec -T mc cat /data/config/paper-world-defaults.yml)
+valor_paper() { yq "$1" <<<"$paper"; }
+comprobar "anti-xray (RF-29)" "$(valor_paper '.anticheat."anti-xray".enabled')" "true"
+comprobar "optimize-explosions" "$(valor_paper '.environment."optimize-explosions"')" "true"
+comprobar "max-entity-collisions" "$(valor_paper '.collisions."max-entity-collisions"')" "2"
+comprobar "límite de flechas por chunk" "$(valor_paper '.chunks."entity-per-chunk-save-limit".arrow')" "16"
+comprobar "perlas de ender sin límite (cámaras de perlas)" "$(valor_paper '.chunks."entity-per-chunk-save-limit".ender_pearl')" "-1"
+comprobar "prevent-moving-into-unloaded-chunks" "$(valor_paper '.chunks."prevent-moving-into-unloaded-chunks"')" "true"
+# RCON_CMDS_STARTUP se ejecuta unos segundos después de "Done": se reintenta
+regla_dormir() { rcon gamerule players_sleeping_percentage | grep -oE '[0-9]+$' || true; }
+for _ in 1 2 3 4 5 6; do [ "$(regla_dormir)" = "30" ] && break; sleep 2; done
+comprobar "regla players_sleeping_percentage (#11)" "$(regla_dormir)" "30"
+
 semilla_inicial=$(semilla)
 echo "Semilla del mundo de prueba: $semilla_inicial"
 

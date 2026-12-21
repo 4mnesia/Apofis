@@ -74,6 +74,14 @@ jobs:
             echo "::notice::Todavía no hay archivos de Compose; nada que validar."
           fi
           if [ "$fail" = true ]; then exit 1; fi
+      - name: Validar parches de configuración
+        run: |
+          # Parches JSON de config/patches/ (#34): un JSON roto haría fallar el arranque
+          for p in config/patches/*.json; do
+            [ -e "$p" ] || continue
+            jq empty "$p"
+            echo "Parche válido: $p"
+          done
 
   docs:
     name: docs
