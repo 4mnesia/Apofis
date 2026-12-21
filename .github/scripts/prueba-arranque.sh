@@ -126,6 +126,35 @@ comprobar "prevent-moving-into-unloaded-chunks" "$(valor_paper '.chunks."prevent
 regla_dormir() { rcon gamerule players_sleeping_percentage | grep -oE '[0-9]+$' || true; }
 for _ in 1 2 3 4 5 6; do [ "$(regla_dormir)" = "30" ] && break; sleep 2; done
 comprobar "regla players_sleeping_percentage (#11)" "$(regla_dormir)" "30"
+# Rangos de LuckPerms (#37), creados por RCON_CMDS_STARTUP. LuckPerms responde de forma
+# asíncrona (su salida no llega por RCON), así que se exporta su configuración a un
+# archivo y se lee. Se reintenta hasta que los comandos de arranque hayan terminado
+lp_json=""
+for i in $(seq 1 10); do
+  rcon lp export "prueba-$i" >/dev/null
+  sleep 3
+  if lp_json=$(docker compose exec -T mc cat "/data/plugins/LuckPerms/prueba-$i.json.gz" 2>/dev/null | gunzip 2>/dev/null) \
+    && [ "$(jq -r '[.groups.admin.nodes[]? | select(.key == "*")] | length' <<<"$lp_json" 2>/dev/null || echo 0)" -gt 0 ]; then
+    break
+  fi
+  lp_json=""
+done
+echo "Exportación de LuckPerms (rango mod): $(jq -c '.groups.mod' <<<"$lp_json" 2>/dev/null | cut -c1-300)"
+for g in default mod admin; do
+  comprobar "rango de LuckPerms: $g" "$(jq -r --arg g "$g" '.groups | has($g)' <<<"$lp_json" 2>/dev/null)" "true"
+done
+permiso() { # <grupo> <permiso>: valor del permiso en el grupo, o "false" si no lo tiene
+  jq -r --arg g "$1" --arg p "$2" \
+    '[.groups[$g].nodes[]? | select(.key == $p) | .value] | if length > 0 then (.[0] | tostring) else "false" end' \
+    <<<"$lp_json" 2>/dev/null
+}
+comprobar "mod hereda de jugador" "$(permiso mod group.default)" "true"
+comprobar "jugador puede /home" "$(permiso default essentials.home)" "true"
+comprobar "jugador puede /tpa" "$(permiso default essentials.tpa)" "true"
+comprobar "jugador puede /spawn" "$(permiso default essentials.spawn)" "true"
+comprobar "mod puede revertir con CoreProtect" "$(permiso mod coreprotect.rollback)" "true"
+comprobar "jugador NO puede revertir con CoreProtect" "$(permiso default coreprotect.rollback)" "false"
+comprobar "admin tiene todos los permisos" "$(permiso admin '*')" "true"
 
 semilla_inicial=$(semilla)
 echo "Semilla del mundo de prueba: $semilla_inicial"
