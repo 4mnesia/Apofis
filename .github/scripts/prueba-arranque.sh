@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Prueba de arranque del stack (issue #26). Arranca el server con la
+# configuración del repo, comprueba que funciona, lo apaga y lo recrea.
+#
+# Solo para la CI: crea un mundo de prueba en ./data. Nunca debe ejecutarse
+# en la PC del server.
+set -euo pipefail
+
+if [ "${CI:-}" != "true" ]; then
+  echo "Este script solo se ejecuta en la CI (crea un mundo de prueba en ./data)." >&2
+  exit 1
+fi
+if [ -e data ]; then
+  echo "Ya existe ./data: la prueba necesita empezar sin mundo." >&2
+  exit 1
+fi
+
+fallos=0
+
+terminar() {
+  local codigo=$?
+  if [ "$codigo" -ne 0 ] || [ "$fallos" -gt 0 ]; then
+    echo "::group::Últimas líneas del log de mc"
+    docker compose logs mc --tail 120 || true
+    echo "::endgroup::"
+  fi
+  docker compose down --remove-orphans >/dev/null 2>&1 || true
+}
+trap terminar EXIT
+
+rcon() { docker compose exec -T mc rcon-cli "$@" | tr -d '\r'; }
+
+propiedad() {
+  docker compose exec -T mc sh -c "grep -m1 '^$1=' /data/server.properties | cut -d= -f2-" | tr -d '\r'
+}
+
+comprobar() { # <qué> <obtenido> <esperado>
+  if [ "$2" = "$3" ]; then
+    echo "✔ $1: $2"
+  else
+    echo "::error::$1: se esperaba '$3' y se obtuvo '$2'"
+    fallos=$((fallos + 1))
+  fi
+}
+
+esperar_arranque() {
+  local i
+  for i in $(seq 1 120); do
+    if docker compose logs mc 2>/dev/null | grep -q 'Done ('; then
+      echo "✔ Paper listo en ~$((i * 3)) s"
+      return 0
+    fi
+    # Con restart: unless-stopped, un fallo no deja el contenedor parado sino
+    # reiniciándose en bucle: cualquier reinicio durante el arranque es un fallo
+    if [ "$(docker inspect -f '{{.RestartCount}}' "$(docker compose ps -aq mc)")" -gt 0 ] \
+      || [ "$(docker compose ps -a --format '{{.State}}' mc)" = "exited" ]; then
+      echo "::error::El server falló al arrancar (el contenedor se detuvo o se reinició)"
+      return 1
+    fi
+    sleep 3
+  done
+  echo "::error::Paper no terminó de arrancar en 6 minutos"
+  return 1
+}
+
+semilla() { rcon seed | grep -oE '\[-?[0-9]+\]'; }
+
+echo "== 1. Primer arranque (descarga Paper y genera el mundo) =="
+docker compose up -d mc
+esperar_arranque
+
+echo "== 2. Configuración aplicada =="
+comprobar "RCON responde" "$(rcon list | grep -oE 'max of [0-9]+')" "max of 20"
+comprobar "white-list" "$(propiedad white-list)" "true"
+comprobar "enforce-whitelist" "$(propiedad enforce-whitelist)" "true"
+comprobar "online-mode" "$(propiedad online-mode)" "true"
+comprobar "difficulty" "$(propiedad difficulty)" "hard"
+comprobar "gamemode" "$(propiedad gamemode)" "survival"
+comprobar "view-distance" "$(propiedad view-distance)" "10"
+comprobar "simulation-distance" "$(propiedad simulation-distance)" "8"
+comprobar "spawn-protection" "$(propiedad spawn-protection)" "0"
+comprobar "max-players" "$(propiedad max-players)" "20"
+# En 26.3 el PvP es también una regla de juego, y es la que manda
+comprobar "regla de juego pvp (#11)" "$(rcon gamerule pvp | grep -oE '(true|false)$')" "true"
+comprobar "puertos publicados en el host (ADR-006)" "$(docker port "$(docker compose ps -q mc)")" ""
+if docker compose logs mc | grep -qE 'Error occurred while enabling|Could not load .plugins/'; then
+  echo "::error::Algún plugin no cargó (ver el log)"
+  fallos=$((fallos + 1))
+else
+  echo "✔ Ningún plugin con errores de carga"
+fi
+semilla_inicial=$(semilla)
+echo "Semilla del mundo de prueba: $semilla_inicial"
+
+echo "== 3. Apagado limpio (RF-13) =="
+docker compose stop mc
+comprobar "código de salida al apagar" "$(docker inspect -f '{{.State.ExitCode}}' "$(docker compose ps -aq mc)")" "0"
+if docker compose logs mc | grep -qE 'Saving chunks for level|All dimensions are saved'; then
+  echo "✔ El mundo se guardó al apagar"
+else
+  echo "::error::No se ve el guardado del mundo en el log de apagado"
+  fallos=$((fallos + 1))
+fi
+
+echo "== 4. Recrear el contenedor conserva el mundo (RF-22) =="
+docker compose rm -f mc >/dev/null
+docker compose up -d mc
+esperar_arranque
+comprobar "misma semilla tras recrear el contenedor" "$(semilla)" "$semilla_inicial"
+
+echo "== Diagnóstico (informativo) =="
+docker compose logs mc | grep -m1 -oE 'running Paper version .*' || true
+
+if [ "$fallos" -gt 0 ]; then
+  echo "::error::$fallos comprobaciones fallaron"
+  exit 1
+fi
+echo "✔ Prueba de arranque superada"

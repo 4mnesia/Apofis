@@ -34,6 +34,8 @@ jobs:
         run: yamllint --strict .
       - name: Validar workflows (actionlint)
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+      - name: Validar scripts de shell (shellcheck)
+        run: find . -name '*.sh' -not -path './data/*' -print0 | xargs -0 -r shellcheck --severity=warning
 
   compose:
     name: compose
@@ -105,3 +107,25 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_VERSION: 8.30.1
           GITLEAKS_ENABLE_COMMENTS: false
+
+  # Prueba de arranque (#26): levanta el server de verdad con la configuración del repo.
+  # Todavía no es obligatoria en el ruleset; lo será cuando haya demostrado ser estable.
+  arranque:
+    name: arranque
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Preparar .env y secretos de prueba
+        run: |
+          cp .env.example .env
+          # Menos memoria que en producción: basta para arrancar en el runner
+          sed -i 's/^MEMORY=.*/MEMORY=2G/; s/^MEM_LIMIT=.*/MEM_LIMIT=3584m/' .env
+          mkdir -p secrets
+          openssl rand -base64 24 > secrets/rcon_password
+          # El contenedor usa el UID 1000 y el runner otro: el secreto debe poder leerse
+          chmod 644 secrets/rcon_password
+      - name: Arrancar, comprobar, apagar y recrear el server
+        run: bash .github/scripts/prueba-arranque.sh
