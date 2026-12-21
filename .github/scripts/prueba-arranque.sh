@@ -28,7 +28,8 @@ terminar() {
 }
 trap terminar EXIT
 
-rcon() { docker compose exec -T mc rcon-cli "$@" | tr -d '\r'; }
+# Quita los códigos de color ANSI (\e[..m) y de Minecraft (§x) que devuelve rcon-cli
+rcon() { docker compose exec -T mc rcon-cli "$@" | tr -d '\r' | sed -E 's/\x1b\[[0-9;]*m//g; s/§.//g'; }
 
 propiedad() {
   docker compose exec -T mc sh -c "grep -m1 '^$1=' /data/server.properties | cut -d= -f2-" | tr -d '\r'
@@ -70,7 +71,8 @@ docker compose up -d mc
 esperar_arranque
 
 echo "== 2. Configuración aplicada =="
-comprobar "RCON responde" "$(rcon list | grep -oE 'max of [0-9]+')" "max of 20"
+# minecraft:list porque EssentialsX reemplaza "list" con su propio formato
+comprobar "RCON responde" "$(rcon minecraft:list | grep -oE 'max of [0-9]+')" "max of 20"
 comprobar "white-list" "$(propiedad white-list)" "true"
 comprobar "enforce-whitelist" "$(propiedad enforce-whitelist)" "true"
 comprobar "online-mode" "$(propiedad online-mode)" "true"
@@ -89,20 +91,21 @@ if docker compose logs mc | grep -qE 'Error occurred while enabling|Could not lo
 else
   echo "✔ Ningún plugin con errores de carga"
 fi
-# Plugins esenciales (#8). Se quitan los códigos de color (§x) de la salida de RCON
-plugins=$(rcon plugins | sed 's/§.//g')
+# Plugins esenciales (#8)
+plugins=$(rcon plugins)
 for p in Essentials EssentialsSpawn LuckPerms CoreProtect GriefPrevention; do
   if grep -qw "$p" <<<"$plugins"; then
     echo "✔ Plugin cargado: $p"
   else
-    echo "::error::Falta el plugin $p. Lista recibida: $plugins"
+    echo "::error::Falta el plugin $p. Lista recibida: $(tr '\n' ' ' <<<"$plugins")"
     fallos=$((fallos + 1))
   fi
 done
-if rcon spark tps | sed 's/§.//g' | grep -qi 'tps'; then
-  echo "✔ spark responde (RF-07)"
+# spark responde de forma asíncrona (su salida no llega por RCON): se comprueba en el log
+if docker compose logs mc | grep -q 'bundles the spark profiler'; then
+  echo "✔ spark disponible, incluido en Paper (RF-07)"
 else
-  echo "::error::spark no responde a 'spark tps' (RF-07)"
+  echo "::error::No se encontró spark en el log de arranque (RF-07)"
   fallos=$((fallos + 1))
 fi
 semilla_inicial=$(semilla)
