@@ -94,7 +94,7 @@ GriefPrevention trae activadas por defecto la protección de novatos, el castigo
 | `GriefPrevention.PvP.ProtectPlayersInLandClaims.PlayerOwnedClaims` | `false` |
 | `GriefPrevention.PvP.ProtectPlayersInLandClaims.AdministrativeClaims` / `AdministrativeSubdivisions` | `true` (spawn seguro) |
 
-GriefPrevention crea su config en el primer arranque, así que el parche se aplica **a partir del segundo** (el README indica reiniciar una vez tras el primer arranque). Las protecciones desactivadas se pueden volver a activar sin tocar el mundo; si se ven abusos, se abre un issue.
+GriefPrevention crea su config en el primer arranque, así que el parche se aplica **a partir del segundo** (la guía de despliegue indica reiniciar una vez tras el primer arranque, [DESPLIEGUE.md](DESPLIEGUE.md) paso 5). Las protecciones desactivadas se pueden volver a activar sin tocar el mundo; si se ven abusos, se abre un issue.
 
 ### Consecuencias de no tener borde
 

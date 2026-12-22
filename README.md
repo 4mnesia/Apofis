@@ -4,34 +4,20 @@
 
 Servidor de Minecraft Java (Paper) para una comunidad de 5–15 jugadores, desplegado con Docker en una PC Linux.
 
-> En construcción. El trabajo pendiente está en los [issues](https://github.com/4mnesia/Apofis/issues) y en el tablero del proyecto.
+> **Listo para desplegar.** Paper 26.3 con 6 plugins, túnel de playit, backups automáticos y CLI de administración, todo probado en la CI en cada cambio. Lo que queda (probar con jugadores reales y la copia remota de backups) está en los [issues](https://github.com/4mnesia/Apofis/issues) y en el [tablero](https://github.com/users/4mnesia/projects/4).
 
 - [docs/REQUISITOS.md](docs/REQUISITOS.md): qué se construye y por qué
 - [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md): cómo se construye (servicios, datos, despliegue, decisiones)
 - [docs/CONFIGURACION.md](docs/CONFIGURACION.md): valores base del server, Paper y plugins
 - [docs/PLAYIT.md](docs/PLAYIT.md): cómo configurar el túnel por el que entran los jugadores
 - [docs/BACKUPS.md](docs/BACKUPS.md): backups automáticos y cómo restaurar
+- [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md): cómo ponerlo en marcha en la PC del server, sin tocar el server que ya existe
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): cómo trabajamos (trunk-based, ramas, PRs)
 - [CLAUDE.md](CLAUDE.md): contexto y reglas para trabajar con IA
 
-## Primer arranque (en la PC del server)
+## Ponerlo en marcha
 
-Requiere Docker con el plugin de Compose (#5).
-
-```sh
-git clone https://github.com/4mnesia/Apofis.git && cd Apofis
-cp .env.example .env                       # ajusta TZ, MEMORY, WHITELIST y OPS
-mkdir -p secrets && chmod 700 secrets
-openssl rand -base64 24 > secrets/rcon_password && chmod 600 secrets/rcon_password
-nano secrets/playit_secret_key             # la clave del agente de playit (docs/PLAYIT.md)
-chmod 600 secrets/playit_secret_key
-docker compose up -d                       # sin clave de playit todavía: docker compose up -d mc backup
-docker compose logs -f mc                  # espera a ver "Done"
-docker compose restart mc                  # solo la primera vez: aplica la config de plugins
-docker compose exec mc rcon-cli minecraft:list   # comprueba que responde
-```
-
-La primera vez hay que reiniciar una vez: los plugins crean su config al arrancar, y los parches de `config/patches/` se aplican a partir del siguiente arranque.
+Sigue [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md): revisar la PC, Docker, la clave SSH para la CLI, clonar, configurar `.env` y `secrets/`, primer arranque y seguridad mínima. La guía respeta el otro server de Minecraft que ya hay en esa PC.
 
 El server no publica ningún puerto: los jugadores entran por el túnel de playit ([docs/PLAYIT.md](docs/PLAYIT.md)).
 
@@ -49,7 +35,7 @@ El server no publica ningún puerto: los jugadores entran por el túnel de playi
 
 **Configurarla (una vez):**
 
-1. Necesitas entrar por SSH con clave a la PC del server, sin contraseña. Lo explica la guía de despliegue.
+1. Necesitas entrar por SSH con clave a la PC del server, sin contraseña ([DESPLIEGUE.md, paso 3](docs/DESPLIEGUE.md)).
 2. Copia `scripts/apofis.config.example.json` a `%USERPROFILE%\.apofis.json` y rellena la IP, tu usuario de Ubuntu y la ruta del repo en el server. `Mac` es opcional, para Wake-on-LAN.
 3. En PowerShell, permite ejecutar scripts locales y crea el comando `apofis`:
 
