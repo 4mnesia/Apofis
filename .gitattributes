@@ -1,2 +1,4 @@
 # El repo se despliega en Linux: siempre LF, aunque se edite en Windows
 * text=auto eol=lf
+# Salvo los lanzadores de Windows: cmd.exe espera CRLF
+*.cmd text eol=crlf

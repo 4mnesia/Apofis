@@ -1,0 +1,4 @@
+#!/bin/sh
+# Lanzador de la CLI para Linux y macOS. Funciona también desde un enlace en el PATH
+# (p. ej. ~/.local/bin/apofis), porque resuelve la ruta real del script.
+exec python3 "$(dirname "$(readlink -f "$0")")/apofis.py" "$@"

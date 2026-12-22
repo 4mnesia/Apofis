@@ -11,9 +11,19 @@ Requisitos: RF-14 a RF-16, RNF-03 (pérdida máxima ≤ 1 h) y RNF-04 (restaurac
 | **Cómo** | Por RCON pausa el guardado automático del server, fuerza un guardado, copia y lo reactiva, para que la copia sea coherente aunque haya gente jugando |
 | **Formato** | `tar` comprimido con zstd, en `backups/`. `backups/latest.tar.zst` apunta siempre a la última copia |
 | **Retención** | Los de los últimos 7 días, con un máximo de 48 copias |
-| **Al apagar** | `apofis stop` hace un backup final antes de apagar (#10) |
+| **Al apagar** | `apofis stop` hace un backup final y lo copia a tu PC de administración antes de apagar |
+| **Copia fuera del server** | En tu PC de administración (Windows o Linux), en `CarpetaBackups` de `~/.apofis.json` (por defecto `~/apofis-backups`). Se conservan las 30 más recientes (`MaxCopiasLocales`) |
 
-`backups/` está fuera de git. Lo ideal es que esté en **otro disco** distinto del de `data/`: basta con montar ese disco en la carpeta `backups/` del repo. La copia fuera de la PC del server se sigue en #46.
+`backups/` está fuera de git. Lo ideal es que esté en **otro disco** distinto del de `data/`: basta con montar ese disco en la carpeta `backups/` del repo.
+
+## Copia en tu PC de administración (RF-15)
+
+Si el disco o la PC del server fallan, las copias de `backups/` se perderían con ellas. Por eso la CLI las copia a tu PC:
+
+- **`apofis backups`:** descarga por `scp` las copias que aún no tienes y borra las más antiguas por encima del límite. Una descarga cortada no se da por buena: se guarda primero como `.parcial`.
+- **`apofis stop`:** lo hace solo, tras el backup final.
+
+Para restaurar desde tu PC, primero sube la copia al server (`scp <copia> apofis:~/apofis/backups/`) y sigue los pasos de [Restaurar](#restaurar).
 
 **Por qué no se pausan los backups sin jugadores:** la opción `PAUSE_IF_NO_PLAYERS` consulta el puerto del juego, y con Proxy Protocol (ADR-006) el server rechaza esa consulta: los backups se detendrían sin avisar. Como el server es bajo demanda, solo está encendido mientras se juega.
 
@@ -23,7 +33,7 @@ Requisitos: RF-14 a RF-16, RNF-03 (pérdida máxima ≤ 1 h) y RNF-04 (restaurac
 docker compose exec backup backup now
 ```
 
-Con la CLI: `apofis backup` (#10).
+Con la CLI: `apofis backup` (y `apofis backups` para traerla a tu PC).
 
 ## Restaurar
 

@@ -35,15 +35,36 @@ jobs:
       - name: Validar workflows (actionlint)
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
       - name: Validar scripts de shell (shellcheck)
-        run: find . -name '*.sh' -not -path './data/*' -print0 | xargs -0 -r shellcheck --severity=warning
-      - name: Validar scripts de PowerShell (PSScriptAnalyzer)
-        shell: pwsh
         run: |
-          Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Force -Scope CurrentUser
-          $resultados = Invoke-ScriptAnalyzer -Path scripts -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
-          $resultados | Format-Table -AutoSize -Wrap | Out-String | Write-Host
-          if ($resultados | Where-Object Severity -in 'Error', 'Warning', 'ParseError') { exit 1 }
-          Write-Host "PSScriptAnalyzer: sin errores ni advertencias"
+          # Los *.sh y el lanzador de la CLI, que no lleva extensión
+          { find . -name '*.sh' -not -path './data/*' -print0; printf 'scripts/apofis\0'; } \
+            | xargs -0 -r shellcheck --severity=warning
+
+  # CLI apofis (#54): mismos tests en Linux y en Windows, los dos sistemas de administración
+  cli:
+    name: cli (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Tests de la CLI
+        run: python -m unittest discover -s tests -v
+      - name: Lanzador de Linux
+        if: runner.os == 'Linux'
+        run: sh scripts/apofis --help
+      - name: Lanzador de Windows
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: scripts\apofis.cmd --help
 
   compose:
     name: compose

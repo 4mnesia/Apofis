@@ -32,8 +32,8 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    subgraph admin["PC del admin · Windows"]
-        CLI["apofis<br/>PowerShell"]
+    subgraph admin["PC del admin · Windows o Linux"]
+        CLI["apofis<br/>Python"]
     end
     subgraph host["PC Linux · Ubuntu Server + Docker"]
         subgraph apofis["Stack apofis · bajo demanda"]
@@ -68,18 +68,19 @@ flowchart TB
 
 ## 4. CLI `apofis`
 
-Un script de PowerShell en la PC del admin (`scripts/apofis.ps1`) que habla con el host por SSH. Del lado del server no hay agentes ni servicios extra: todo son comandos de `docker compose` y `rcon-cli`.
+Un script de Python en la PC del admin (`scripts/apofis.py`, solo biblioteca estándar), con lanzadores para Linux/macOS (`scripts/apofis`) y Windows (`scripts/apofis.cmd`). Habla con el host por SSH. Del lado del server no hay agentes ni servicios extra: todo son comandos de `docker compose` y `rcon-cli`. Sus tests se ejecutan en la CI en Linux y en Windows.
 
 | Comando | Qué hace |
 |---|---|
-| `apofis start` | Si la PC no responde, la despierta con Wake-on-LAN (cuando RF-18 esté hecho); espera a SSH; ejecuta `docker compose up -d`; espera a que Paper esté listo y muestra el estado |
-| `apofis stop` | Avisa en el chat → guardado forzado → backup final → `docker compose down`. Con `-ApagarPC` también apaga la máquina |
-| `apofis status` | En línea o no, jugadores conectados, TPS, RAM, tamaño del mundo, disco libre y último backup |
+| `apofis start` | Si la PC no responde, la despierta con Wake-on-LAN; espera a SSH; ejecuta `docker compose up -d`; espera a que Paper esté listo y muestra el estado |
+| `apofis stop` | Avisa en el chat → backup final → copia los backups nuevos a la PC del admin → `docker compose down`. Con `--apagar-pc` también apaga la máquina |
+| `apofis status` | En línea o no, jugadores conectados, TPS, RAM, tamaño del mundo, disco libre, último backup y túnel |
 | `apofis console` | Consola RCON interactiva |
 | `apofis logs` | Logs del server en vivo |
-| `apofis backup` | Backup manual inmediato |
+| `apofis backup` | Backup manual inmediato en el server |
+| `apofis backups` | Copia a la PC del admin las copias nuevas por `scp` (RF-15) y conserva las más recientes |
 
-Los datos de conexión (host, usuario SSH, MAC para Wake-on-LAN) van en un archivo local fuera de git.
+Los datos de conexión (host, usuario SSH, MAC para Wake-on-LAN, carpeta local de backups) van en `~/.apofis.json`, fuera de git.
 
 ## 5. Datos
 
@@ -154,7 +155,10 @@ Apofis/
 ├─ docs/                   toda la documentación
 ├─ panel/                  (Fase 2, opcional) stack del panel
 ├─ scripts/
-│  └─ apofis.ps1           CLI de administración (PC del admin)
+│  ├─ apofis.py            CLI de administración (PC del admin, Windows o Linux)
+│  ├─ apofis / apofis.cmd  lanzadores para Linux/macOS y Windows
+│  └─ apofis.config.example.json
+├─ tests/                  tests de la CLI
 ├─ docker-compose.yml      stack apofis: mc, backup, tunnel
 ├─ .env.example            plantilla sin secretos
 ├─ .gitattributes          fuerza LF
@@ -170,7 +174,7 @@ Solo existen en el host, fuera de git: `.env`, `secrets/`, `data/`, `backups/` (
 | ID | Decisión | Alternativas descartadas | Motivo |
 |---|---|---|---|
 | ADR-001 | Compose modular | Monolito mínimo; red con proxy Velocity; microservicios | El monolito deja backups y túnel fuera de git (rompe RF-20/RF-24). Velocity sobra para un solo survival. Microservicios no aplican: no hay código propio. |
-| ADR-002 | Administración con la CLI `apofis` (PowerShell + SSH) en el MVP; panel Dockge opcional en Fase 2 | Panel web desde el MVP (Dockge o Portainer); panel de Minecraft completo (Crafty, Pelican) | Con el server bajo demanda, la PC está apagada casi siempre y un panel no puede encenderla. Además solo funciona en la LAN y da control total del host. La CLI enciende con Wake-on-LAN, vive en git y no añade servicios. Si llega el panel, será Dockge, porque trabaja sobre los archivos de Compose y no compite con git. Crafty y Pelican reemplazan `mc` y guardan la configuración en su base de datos. |
+| ADR-002 | Administración con la CLI `apofis` (Python + SSH, para Windows y Linux) en el MVP; panel Dockge opcional en Fase 2 | Panel web desde el MVP (Dockge o Portainer); panel de Minecraft completo (Crafty, Pelican) | Con el server bajo demanda, la PC está apagada casi siempre y un panel no puede encenderla. Además solo funciona en la LAN y da control total del host. La CLI enciende con Wake-on-LAN, vive en git y no añade servicios. Si llega el panel, será Dockge, porque trabaja sobre los archivos de Compose y no compite con git. Crafty y Pelican reemplazan `mc` y guardan la configuración en su base de datos. |
 | ADR-003 | Imagen `itzg/minecraft-server` en vez de Dockerfile propio | Dockerfile propio con Paper | Imagen muy usada y mantenida, trae el Java adecuado y descarga Paper y plugins por variables. Un Dockerfile propio es mantenimiento extra sin beneficio. |
 | ADR-004 | Túnel playit.gg, plan gratis (decidido el 2026-12-05) | IP pública + abrir puertos; VPN para jugadores | El ISP usa CGNAT; playit funciona igual haya CGNAT o no, sin tocar el router. Detalle en [REQUISITOS.md §8](REQUISITOS.md#8-red-y-conexión). |
 | ADR-005 | Despliegue manual (`git pull` + `compose up`) | CD con runner self-hosted | Pocos cambios; un runner en repo público es un riesgo de seguridad. |

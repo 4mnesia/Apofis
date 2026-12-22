@@ -22,30 +22,31 @@ Sigue [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md): revisar la PC, Docker, la clave 
 
 El server no publica ningún puerto: los jugadores entran por el túnel de playit ([docs/PLAYIT.md](docs/PLAYIT.md)).
 
-## Uso diario: la CLI `apofis` (desde tu PC con Windows)
+## Uso diario: la CLI `apofis` (desde tu PC con Windows o Linux)
 
 | Comando | Qué hace |
 |---|---|
 | `apofis start` | Despierta la PC si está apagada (Wake-on-LAN, si configuraste la MAC), levanta el stack y espera a que Paper esté listo |
-| `apofis stop` | Avisa en el chat (30 s, ajustable con `-Aviso`), hace un backup final y apaga el server. Con `-ApagarPC` apaga también la PC |
+| `apofis stop` | Avisa en el chat (30 s, ajustable con `--aviso`), hace un backup final, **lo copia a tu PC** y apaga el server. Con `--apagar-pc` apaga también la PC |
 | `apofis status` | Estado, jugadores, TPS, RAM, tamaño del mundo, disco libre, último backup y túnel |
 | `apofis console` | Consola del server (RCON). Sal con Ctrl+C |
 | `apofis logs` | Logs del server en vivo |
-| `apofis backup` | Backup manual inmediato |
+| `apofis backup` | Backup manual inmediato en el server |
+| `apofis backups` | Copia a tu PC los backups nuevos del server (se guardan los 30 más recientes) |
 | `apofis wake` | Solo enciende la PC (Wake-on-LAN) |
 
-**Configurarla (una vez):**
+**Configurarla (una vez).** Necesitas Python 3.10 o posterior y el cliente OpenSSH; Windows 10/11 trae OpenSSH, y Linux suele traer los dos.
 
-1. Necesitas entrar por SSH con clave a la PC del server, sin contraseña ([DESPLIEGUE.md, paso 3](docs/DESPLIEGUE.md)).
-2. Copia `scripts/apofis.config.example.json` a `%USERPROFILE%\.apofis.json` y rellena la IP, tu usuario de Ubuntu y la ruta del repo en el server. `Mac` es opcional, para Wake-on-LAN.
-3. En PowerShell, permite ejecutar scripts locales y crea el comando `apofis`:
+1. Entra por SSH con clave a la PC del server, sin contraseña ([DESPLIEGUE.md, paso 3](docs/DESPLIEGUE.md)).
+2. Copia `scripts/apofis.config.example.json` a `~/.apofis.json` (en Windows, `%USERPROFILE%\.apofis.json`) y rellena la IP, tu usuario de Ubuntu y la ruta del repo en el server. `Mac` es opcional (Wake-on-LAN); `CarpetaBackups` es dónde se guardan las copias en tu PC.
+3. Crea el comando `apofis`, desde la carpeta del repo en tu PC:
 
-   ```powershell
-   Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-   Add-Content $PROFILE "function apofis { & '$PWD\scripts\apofis.ps1' @args }"
-   ```
+   | Sistema | Cómo |
+   |---|---|
+   | **Linux / macOS** | `mkdir -p ~/.local/bin && ln -sf "$PWD/scripts/apofis" ~/.local/bin/apofis` (con `~/.local/bin` en el `PATH`) |
+   | **Windows** (PowerShell) | `$p = [Environment]::GetEnvironmentVariable('Path','User'); [Environment]::SetEnvironmentVariable('Path', "$p;$PWD\scripts", 'User')`, y abre una terminal nueva |
 
-   Ejecútalo desde la carpeta del repo en tu PC y abre una terminal nueva.
+   Sin instalar nada también funciona: `python scripts/apofis.py status`.
 
 **Otras operaciones (en la PC del server, desde la carpeta del repo):**
 
