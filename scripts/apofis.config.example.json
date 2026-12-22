@@ -1,0 +1,8 @@
+{
+  "Host": "IP-DE-LA-PC-DEL-SERVER",
+  "Usuario": "tu-usuario-de-ubuntu",
+  "Puerto": 22,
+  "RutaRepo": "/home/tu-usuario-de-ubuntu/apofis",
+  "Mac": "",
+  "Broadcast": "255.255.255.255"
+}
