@@ -120,11 +120,11 @@ Las versiones exactas viven en `docker-compose.yml`; la imagen descarga los plug
 
 | Rango | Puede | Permisos |
 |---|---|---|
-| `default` (jugador) | Jugar, reclamar terreno, hasta 3 homes, `/tpa`, `/spawn`, `/back`, mensajes privados, `/list`, `/rules` | `essentials.home`, `sethome`, `delhome`, `sethome.multiple`, `tpa`, `tpaccept`, `tpdeny`, `spawn`, `back`, `msg`, `r`, `list`, `help`, `rules`, `motd`. Crear claims ya viene permitido por GriefPrevention |
+| `default` (jugador) | Jugar, reclamar terreno, hasta 3 homes, `/tpa`, `/spawn`, `/back` (también al lugar de su muerte), mensajes privados, `/list`, `/rules` | `essentials.home`, `sethome`, `delhome`, `sethome.multiple`, `tpa`, `tpaccept`, `tpdeny`, `spawn`, `back`, `back.ondeath`, `msg`, `r`, `list`, `help`, `rules`, `motd`. Crear claims ya viene permitido por GriefPrevention |
 | `mod` (hereda de jugador) | Lo anterior + 5 homes, expulsar, silenciar, banear temporalmente y desbanear, inspeccionar, consultar, revertir y restaurar con CoreProtect, ver claims ajenos | `essentials.sethome.multiple.vip`, `kick`, `mute`, `tempban`, `unban`, `coreprotect.inspect`, `lookup`, `rollback`, `restore`, `griefprevention.claimslistother` |
 | `admin` (hereda de mod) | Todo, incluidos homes sin límite | `*` |
 
-**Decisión a revisar:** `/back` solo devuelve al jugador al punto previo a un teletransporte, **no al lugar de su muerte** (`essentials.back.ondeath` sin conceder). Con dificultad difícil, PvP y pérdida de inventario, volver a la muerte con un comando le quitaría mucho riesgo a morir. Se activa añadiendo ese permiso al rango jugador.
+**Decidido (2026-12-22, #11):** `/back` también lleva al lugar de la muerte (`essentials.back.ondeath`). El riesgo sigue existiendo: el inventario queda en el suelo y otro jugador puede llegar antes.
 
 **Cómo se aplican:** los permisos son comandos `lp` en `RCON_CMDS_STARTUP` del compose (versionados y revisables en cada PR), y se ejecutan en cada arranque. **Quitar una línea no quita el permiso**, porque LuckPerms lo guarda en su base de datos: hay que añadir `lp group <rango> permission unset <permiso>`. Asignar un rango a alguien es una operación, no configuración: `lp user <nombre> parent add mod` desde la consola. Los admins además son op (`OPS` en `.env`).
 

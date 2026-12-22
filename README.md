@@ -11,6 +11,7 @@ Servidor de Minecraft Java (Paper) para una comunidad de 5–15 jugadores, despl
 - [docs/CONFIGURACION.md](docs/CONFIGURACION.md): valores base del server, Paper y plugins
 - [docs/PLAYIT.md](docs/PLAYIT.md): cómo configurar el túnel por el que entran los jugadores
 - [docs/BACKUPS.md](docs/BACKUPS.md): backups automáticos y cómo restaurar
+- [docs/REGLAS.md](docs/REGLAS.md): normas y comandos para los jugadores (borrador)
 - [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md): cómo ponerlo en marcha en la PC del server, sin tocar el server que ya existe
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): cómo trabajamos (trunk-based, ramas, PRs)
 - [CLAUDE.md](CLAUDE.md): contexto y reglas para trabajar con IA
