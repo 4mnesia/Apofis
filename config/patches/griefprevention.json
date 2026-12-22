@@ -1,0 +1,12 @@
+{
+  "$schema": "https://itzg.github.io/mc-image-helper/schemas/patch-definition.json",
+  "file": "/data/plugins/GriefPreventionData/config.yml",
+  "ops": [
+    { "$set": { "path": "$.GriefPrevention.PvP.ProtectFreshSpawns", "value": false } },
+    { "$set": { "path": "$.GriefPrevention.PvP.PunishLogout", "value": false } },
+    { "$set": { "path": "$.GriefPrevention.PvP.BlockedSlashCommands", "value": "" } },
+    { "$set": { "path": "$.GriefPrevention.PvP.ProtectPlayersInLandClaims.PlayerOwnedClaims", "value": false } },
+    { "$set": { "path": "$.GriefPrevention.PvP.ProtectPlayersInLandClaims.AdministrativeClaims", "value": true } },
+    { "$set": { "path": "$.GriefPrevention.PvP.ProtectPlayersInLandClaims.AdministrativeSubdivisions", "value": true } }
+  ]
+}

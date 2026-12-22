@@ -24,7 +24,10 @@ mkdir -p secrets && chmod 700 secrets
 openssl rand -base64 24 > secrets/rcon_password && chmod 600 secrets/rcon_password
 docker compose up -d
 docker compose logs -f mc                  # espera a ver "Done"
-docker compose exec mc rcon-cli list       # comprueba que responde
+docker compose restart mc                  # solo la primera vez: aplica la config de plugins
+docker compose exec mc rcon-cli minecraft:list   # comprueba que responde
 ```
+
+La primera vez hay que reiniciar una vez: los plugins crean su config al arrancar, y los parches de `config/patches/` se aplican a partir del siguiente arranque.
 
 El server no publica ningún puerto: los jugadores entrarán por el túnel de playit (#7, [docs/PLAYIT.md](docs/PLAYIT.md)). Los comandos del día a día llegarán con la CLI `apofis` (#10).

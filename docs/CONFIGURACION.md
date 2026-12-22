@@ -84,7 +84,17 @@ Se configura en GriefPrevention.
 | Castigo por desconectarse en combate | No | Desconectarse sirve para huir |
 | Bloqueo de `/home`, `/tpa`, `/spawn` y `/back` en combate | No | Estos comandos sirven para huir |
 
-GriefPrevention puede traer alguna de estas protecciones activada por defecto en mundos con PvP: hay que **desactivarlas explícitamente** en su config (#8). Las tres últimas se pueden activar más adelante sin tocar el mundo; si se ven abusos, se abre un issue.
+GriefPrevention trae activadas por defecto la protección de novatos, el castigo por desconexión y el bloqueo de `/home;/vanish;/spawn;/tpa` en combate, y protege a los jugadores dentro de sus claims. Por eso se **desactivan explícitamente** con el parche `config/patches/griefprevention.json` (#38), que cambia estas claves de `plugins/GriefPreventionData/config.yml`:
+
+| Clave | Valor |
+|---|---|
+| `GriefPrevention.PvP.ProtectFreshSpawns` | `false` |
+| `GriefPrevention.PvP.PunishLogout` | `false` |
+| `GriefPrevention.PvP.BlockedSlashCommands` | `""` (ninguno) |
+| `GriefPrevention.PvP.ProtectPlayersInLandClaims.PlayerOwnedClaims` | `false` |
+| `GriefPrevention.PvP.ProtectPlayersInLandClaims.AdministrativeClaims` / `AdministrativeSubdivisions` | `true` (spawn seguro) |
+
+GriefPrevention crea su config en el primer arranque, así que el parche se aplica **a partir del segundo** (el README indica reiniciar una vez tras el primer arranque). Las protecciones desactivadas se pueden volver a activar sin tocar el mundo; si se ven abusos, se abre un issue.
 
 ### Consecuencias de no tener borde
 

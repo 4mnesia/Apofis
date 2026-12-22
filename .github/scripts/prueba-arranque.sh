@@ -158,6 +158,7 @@ comprobar "admin tiene todos los permisos" "$(permiso admin '*')" "true"
 
 semilla_inicial=$(semilla)
 echo "Semilla del mundo de prueba: $semilla_inicial"
+echo "PvP de GriefPrevention por defecto (antes del parche): $(docker compose exec -T mc cat /data/plugins/GriefPreventionData/config.yml | yq -o=json -I=0 '.GriefPrevention.PvP' || true)"
 
 echo "== 3. Apagado limpio (RF-13) =="
 docker compose stop mc
@@ -174,6 +175,16 @@ docker compose rm -f mc >/dev/null
 docker compose up -d mc
 esperar_arranque
 comprobar "misma semilla tras recrear el contenedor" "$(semilla)" "$semilla_inicial"
+
+# PvP de GriefPrevention (#38). Su config la crea el plugin en el primer arranque, así
+# que el parche de config/patches/ se aplica a partir del segundo: se comprueba aquí
+gp=$(docker compose exec -T mc cat /data/plugins/GriefPreventionData/config.yml)
+valor_gp() { yq "$1" <<<"$gp"; }
+comprobar "PvP: sin protección de novatos" "$(valor_gp '.GriefPrevention.PvP.ProtectFreshSpawns')" "false"
+comprobar "PvP: sin castigo por desconectarse en combate" "$(valor_gp '.GriefPrevention.PvP.PunishLogout')" "false"
+comprobar "PvP: sin comandos bloqueados en combate" "$(valor_gp '.GriefPrevention.PvP.BlockedSlashCommands')" ""
+comprobar "PvP: permitido en claims de jugadores" "$(valor_gp '.GriefPrevention.PvP.ProtectPlayersInLandClaims.PlayerOwnedClaims')" "false"
+comprobar "PvP: spawn seguro (claims de admin)" "$(valor_gp '.GriefPrevention.PvP.ProtectPlayersInLandClaims.AdministrativeClaims')" "true"
 
 echo "== Diagnóstico (informativo) =="
 grep -m1 -oE 'running Paper version .*' <<<"$(docker compose logs mc 2>/dev/null)" || true
