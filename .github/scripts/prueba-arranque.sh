@@ -186,6 +186,30 @@ comprobar "PvP: sin comandos bloqueados en combate" "$(valor_gp '.GriefPreventio
 comprobar "PvP: permitido en claims de jugadores" "$(valor_gp '.GriefPrevention.PvP.ProtectPlayersInLandClaims.PlayerOwnedClaims')" "false"
 comprobar "PvP: spawn seguro (claims de admin)" "$(valor_gp '.GriefPrevention.PvP.ProtectPlayersInLandClaims.AdministrativeClaims')" "true"
 
+echo "== 5. Backup y restauración (RF-14, RF-16, RNF-04) =="
+# Backup único: con BACKUP_INTERVAL=0 el contenedor hace una copia y termina
+if ! salida_backup=$(docker compose run --rm -e BACKUP_INTERVAL=0 -e INITIAL_DELAY=0 backup 2>&1); then
+  echo "::group::Log del backup"; echo "$salida_backup" | tail -30; echo "::endgroup::"
+fi
+copia=$(find backups -maxdepth 1 -type f -name '*.tar*' 2>/dev/null | sort | tail -1)
+if [ -z "$copia" ]; then
+  echo "::error::No se creó ningún backup en ./backups"
+  echo "$salida_backup" | tail -15
+  fallos=$((fallos + 1))
+else
+  echo "✔ Backup creado: $copia ($(du -h "$copia" | cut -f1)) · contenido de backups/: $(ls backups | tr '\n' ' ')"
+  inicio=$(date +%s)
+  # Restauración completa, como en docs/BACKUPS.md: se aparta data/ y se extrae la copia
+  docker compose stop mc
+  sudo mv data data.antes-de-restaurar
+  mkdir data
+  sudo tar -xf "$copia" -C data
+  docker compose up -d --force-recreate mc
+  esperar_arranque
+  comprobar "misma semilla tras restaurar el backup" "$(semilla)" "$semilla_inicial"
+  echo "Restauración completa en $(($(date +%s) - inicio)) s (RNF-04: ≤ 30 min)"
+fi
+
 echo "== Diagnóstico (informativo) =="
 grep -m1 -oE 'running Paper version .*' <<<"$(docker compose logs mc 2>/dev/null)" || true
 
