@@ -40,34 +40,22 @@ Los nombres de los campos pueden variar un poco en el panel:
 
 Apunta la dirección pública que te asigne (tipo `nombre.joinmc.link`): es la que compartirás con los jugadores.
 
-**Si el plan gratis no ofrece Proxy Protocol:** déjalo desactivado en el túnel, pon `proxies.proxy-protocol: false` en Paper y anótalo en #7 para revisar ADR-006. Lo importante es que **ambos lados coincidan**; si no, nadie podrá entrar.
+**Si el plan gratis no ofrece Proxy Protocol:** déjalo desactivado en el túnel, pon `PROXY_PROTOCOL=false` en `.env`, ejecuta `docker compose up -d` y anótalo en #7 para revisar ADR-006. Lo importante es que **ambos lados coincidan**; si no, nadie podrá entrar.
 
-## 3. En el repo (lo hace #7)
+## 3. Activar el túnel en la PC del server
 
-Orientativo; la versión final vivirá en `docker-compose.yml`:
+El repo ya trae el servicio `tunnel` en `docker-compose.yml` (#48): comparte la red de `mc`, lee la clave de `secrets/playit_secret_key` y Paper tiene el Proxy Protocol activado. Solo falta la clave:
 
-```yaml
-services:
-  tunnel:
-    image: ghcr.io/playit-cloud/playit-agent:<versión fija 2.x>
-    network_mode: "service:mc"   # el server está en 127.0.0.1:25565
-    environment:
-      SECRET_KEY_FILE: /run/secrets/playit
-    secrets: [playit]
-    depends_on: [mc]
-    restart: unless-stopped
-
-secrets:
-  playit:
-    file: ./secrets/playit_secret_key
+```sh
+nano secrets/playit_secret_key        # pega la clave (solo la clave, una línea) y guarda
+chmod 600 secrets/playit_secret_key
+docker compose up -d                  # levanta también el túnel
+docker compose logs -f tunnel         # debe conectar con playit sin errores
 ```
 
-Y en `config/paper-global.yml`:
+Sin ese archivo, `docker compose up -d` falla al no encontrar el *secret*. Para arrancar solo el server sin túnel: `docker compose up -d mc backup`.
 
-```yaml
-proxies:
-  proxy-protocol: true
-```
+**Probado en la CI:** con Proxy Protocol activado, Paper acepta conexiones con la cabecera PROXY (el healthcheck de la imagen la envía y el contenedor queda *healthy*) y rechaza las conexiones directas.
 
 ## 4. Comprobar que funciona
 

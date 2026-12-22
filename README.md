@@ -23,7 +23,9 @@ git clone https://github.com/4mnesia/Apofis.git && cd Apofis
 cp .env.example .env                       # ajusta TZ, MEMORY, WHITELIST y OPS
 mkdir -p secrets && chmod 700 secrets
 openssl rand -base64 24 > secrets/rcon_password && chmod 600 secrets/rcon_password
-docker compose up -d
+nano secrets/playit_secret_key             # la clave del agente de playit (docs/PLAYIT.md)
+chmod 600 secrets/playit_secret_key
+docker compose up -d                       # sin clave de playit todavía: docker compose up -d mc backup
 docker compose logs -f mc                  # espera a ver "Done"
 docker compose restart mc                  # solo la primera vez: aplica la config de plugins
 docker compose exec mc rcon-cli minecraft:list   # comprueba que responde
@@ -31,4 +33,4 @@ docker compose exec mc rcon-cli minecraft:list   # comprueba que responde
 
 La primera vez hay que reiniciar una vez: los plugins crean su config al arrancar, y los parches de `config/patches/` se aplican a partir del siguiente arranque.
 
-El server no publica ningún puerto: los jugadores entrarán por el túnel de playit (#7, [docs/PLAYIT.md](docs/PLAYIT.md)). Los comandos del día a día llegarán con la CLI `apofis` (#10).
+El server no publica ningún puerto: los jugadores entran por el túnel de playit ([docs/PLAYIT.md](docs/PLAYIT.md)). Los comandos del día a día llegarán con la CLI `apofis` (#10).

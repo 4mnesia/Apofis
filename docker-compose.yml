@@ -58,6 +58,12 @@ services:
       ENABLE_RCON: "true"
       RCON_PASSWORD_FILE: /run/secrets/rcon_password
 
+      # Proxy Protocol (ADR-006, #48): Paper recibe la IP real de cada jugador desde el
+      # túnel y rechaza las conexiones directas. CFG_ lo usa el parche paper-global.json y
+      # USES_ pone el healthcheck en modo proxy. Se desactiva con PROXY_PROTOCOL=false
+      CFG_PROXY_PROTOCOL: ${PROXY_PROTOCOL:-true}
+      USES_PROXY_PROTOCOL: ${PROXY_PROTOCOL:-true}
+
       # Plugins (#8, CONFIGURACION §6). Versión fija por ID de Modrinth; Dependabot
       # no los ve, así que se actualizan a mano por PR. spark viene incluido en Paper.
       MODRINTH_PROJECTS: |
@@ -146,6 +152,23 @@ services:
       - ./data:/data:ro
       - ./backups:/backups
 
+  # Túnel de playit (ADR-004, #48). Guía: docs/PLAYIT.md
+  tunnel:
+    image: ghcr.io/playit-cloud/playit-agent:2.1.1
+    restart: unless-stopped
+    # Comparte la red de mc: para el agente, el server está en 127.0.0.1:25565.
+    # Conexión solo saliente: no publica ningún puerto
+    network_mode: "service:mc"
+    depends_on:
+      - mc
+    environment:
+      SECRET_KEY_FILE: /run/secrets/playit
+    secrets:
+      - playit
+
 secrets:
   rcon_password:
     file: ./secrets/rcon_password
+  # Clave del agente de playit: solo el archivo, con la clave en una línea
+  playit:
+    file: ./secrets/playit_secret_key

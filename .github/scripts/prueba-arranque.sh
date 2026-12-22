@@ -122,6 +122,25 @@ comprobar "max-entity-collisions" "$(valor_paper '.collisions."max-entity-collis
 comprobar "límite de flechas por chunk" "$(valor_paper '.chunks."entity-per-chunk-save-limit".arrow')" "16"
 comprobar "perlas de ender sin límite (cámaras de perlas)" "$(valor_paper '.chunks."entity-per-chunk-save-limit".ender_pearl')" "-1"
 comprobar "prevent-moving-into-unloaded-chunks" "$(valor_paper '.chunks."prevent-moving-into-unloaded-chunks"')" "true"
+# Proxy Protocol (#48, ADR-006). El healthcheck de la imagen se conecta con cabecera
+# PROXY: si el contenedor queda "healthy", Paper acepta las conexiones del túnel
+comprobar "proxy-protocol en paper-global.yml" "$(docker compose exec -T mc cat /data/config/paper-global.yml | yq '.proxies."proxy-protocol"')" "true"
+for _ in $(seq 1 30); do
+  [ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q mc)")" = "healthy" ] && break
+  sleep 3
+done
+comprobar "acepta conexiones con cabecera PROXY (healthcheck)" "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q mc)")" "healthy"
+# Y una conexión directa, sin cabecera, debe fallar. Primero se confirma que mc-monitor
+# existe, para que un "comando no encontrado" no pase por un rechazo
+if ! docker compose exec -T mc sh -c 'command -v mc-monitor' >/dev/null 2>&1; then
+  directa="no comprobable (falta mc-monitor)"
+elif timeout 20 docker compose exec -T mc mc-monitor status --host localhost --port 25565 >/dev/null 2>&1; then
+  directa="aceptada"
+else
+  directa="rechazada"
+fi
+comprobar "conexión directa sin cabecera PROXY" "$directa" "rechazada"
+
 # RCON_CMDS_STARTUP se ejecuta unos segundos después de "Done": se reintenta
 regla_dormir() { rcon gamerule players_sleeping_percentage | grep -oE '[0-9]+$' || true; }
 for _ in 1 2 3 4 5 6; do [ "$(regla_dormir)" = "30" ] && break; sleep 2; done
