@@ -1,0 +1,143 @@
+# Despliegue — Apofis
+
+Guía para poner Apofis en marcha en la PC con Ubuntu Server. Se sigue una vez; después el día a día es con la CLI `apofis` ([README](../README.md)).
+
+## 0. Convivencia con el server que ya existe
+
+Esa PC ya tiene otro server de Minecraft, que **no se toca**. Apofis está diseñado para convivir con él:
+
+| Recurso | Cómo se evita el choque |
+|---|---|
+| Carpeta | Apofis vive en su propia carpeta (`~/apofis`). No entres en la del otro server ni la muevas |
+| Puertos | Apofis **no publica ningún puerto** (ADR-006): ni el 25565 ni RCON. Los jugadores entran por el túnel |
+| Procesos | Apofis son contenedores propios (`apofis-mc-1`, `apofis-backup-1`, `apofis-tunnel-1`). No pares ni reinicies nada que no empiece por `apofis-` |
+| RAM y CPU | **Es lo único que comparten.** Revisa el paso 1 antes de elegir `MEMORY` |
+| Firewall | Si activas `ufw` (paso 7), primero comprueba qué puertos usa el otro server, o lo dejarías sin jugadores |
+
+## 1. Revisar la PC (#2)
+
+Comandos de solo lectura:
+
+```sh
+lsb_release -ds                                   # versión de Ubuntu
+nproc && lscpu | grep 'Model name'                # núcleos y CPU
+free -h                                           # RAM total y libre
+lsblk -d -o NAME,SIZE,ROTA,MODEL                  # discos (ROTA=0 es SSD)
+df -h ~                                           # espacio libre en tu carpeta
+id -u                                             # tu UID (lo normal es 1000)
+```
+
+- **RAM:** con el otro server **encendido**, mira cuánta queda libre. Si los dos van a funcionar a la vez, `MEMORY` (paso 4) + la RAM del otro server + unos 2 GB para el sistema no debe superar la RAM total. Si no cabe, baja `MEMORY` a 4G o 5G, o no los tengas encendidos a la vez.
+- **Disco:** compara con [REQUISITOS.md §6](REQUISITOS.md). El mundo no tiene borde y crece al explorar.
+- **UID:** si `id -u` no es `1000`, avísame: la imagen escribe `data/` con el UID 1000 y habría que ajustarlo.
+
+## 2. Docker (#5)
+
+Primero comprueba si ya está instalado (puede que el otro server lo use):
+
+```sh
+docker --version && docker compose version
+```
+
+Si los dos comandos responden, **no reinstales nada**: pasa al punto 3. Si falta, instálalo desde el repositorio oficial de Docker ([instrucciones oficiales](https://docs.docker.com/engine/install/ubuntu/)):
+
+```sh
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+
+Después, para usar Docker sin `sudo`: `sudo usermod -aG docker $USER`, y cierra la sesión SSH y vuelve a entrar.
+
+## 3. Clave SSH desde tu PC (para la CLI)
+
+En **PowerShell, en tu PC con Windows** (sustituye `USUARIO` e `IP`):
+
+```powershell
+ssh-keygen -t ed25519 -f $HOME\.ssh\apofis -C "apofis-admin"
+type $HOME\.ssh\apofis.pub | ssh USUARIO@IP "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
+```
+
+El segundo comando pide tu contraseña de Ubuntu una última vez. Después añade a `$HOME\.ssh\config` (créalo si no existe):
+
+```
+Host apofis
+    HostName IP
+    User USUARIO
+    IdentityFile ~/.ssh/apofis
+```
+
+Comprueba que entra **sin pedir contraseña**: `ssh apofis true`. En `%USERPROFILE%\.apofis.json` (ver README) pon `"Host": "apofis"`.
+
+> La CLI se conecta sin interacción, así que la clave no puede pedir frase de paso, salvo que actives el servicio "OpenSSH Authentication Agent" de Windows y la cargues con `ssh-add`. Si la clave no tiene frase de paso, protégela: es solo para esta PC y esta red.
+
+## 4. Clonar y configurar
+
+En la PC del server:
+
+```sh
+cd ~
+git clone https://github.com/4mnesia/Apofis.git apofis
+cd apofis
+cp .env.example .env && nano .env          # TZ, MEMORY (paso 1), WHITELIST y OPS
+mkdir -p secrets && chmod 700 secrets
+openssl rand -base64 24 > secrets/rcon_password && chmod 600 secrets/rcon_password
+nano secrets/playit_secret_key             # la clave del agente (docs/PLAYIT.md)
+chmod 600 secrets/playit_secret_key
+```
+
+En `WHITELIST` van los nombres de perfil de Java de tus amigos, separados por comas, y en `OPS` el tuyo.
+
+## 5. Primer arranque
+
+```sh
+docker compose up -d
+docker compose logs -f mc                  # espera a "Done" y sal con Ctrl+C
+docker compose restart mc                  # solo esta vez: aplica la config de plugins
+```
+
+Desde tu PC: `apofis status`. Debe mostrar el estado `running (healthy)`, el TPS y el túnel en `running`.
+
+## 6. Comprobaciones
+
+- [ ] `apofis status` responde y el estado es *healthy*
+- [ ] `docker compose logs tunnel` muestra que el agente conectó con playit
+- [ ] A los 5 minutos aparece un backup: `ls backups/`
+- [ ] Un amigo **fuera de casa** entra con la dirección del túnel (#7)
+- [ ] El otro server sigue funcionando igual que antes
+- [ ] Las pruebas en el juego de #39 (claims, homes, rollback, PvP, cliente 26.4.1)
+
+## 7. Seguridad mínima (#4)
+
+Hazlo **después** de comprobar que entras con la clave (`ssh apofis true`), para no quedarte fuera.
+
+**SSH solo con clave:**
+
+```sh
+sudo nano /etc/ssh/sshd_config.d/50-apofis.conf    # escribe: PasswordAuthentication no
+sudo systemctl reload ssh
+```
+
+Antes de cerrar la sesión actual, comprueba desde otra terminal que `ssh apofis true` sigue entrando.
+
+**Actualizaciones de seguridad automáticas:**
+
+```sh
+sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades
+```
+
+**Firewall (`ufw`), con cuidado por el otro server:**
+
+```sh
+sudo ss -tlnup                                     # qué puertos escuchan ahora (anota los del otro server)
+sudo ufw allow from 192.168.100.0/24 to any port 22 proto tcp     # SSH solo desde tu red
+# sudo ufw allow <puerto-del-otro-server>          # si el otro server recibe jugadores por un puerto
+sudo ufw enable
+```
+
+Apofis no necesita ninguna regla, porque no abre puertos. Si tu red no es `192.168.100.x`, ajusta la regla de SSH. Ojo: los puertos que publica Docker no los filtra `ufw`. Si el otro server corre en Docker, `ufw` no lo afecta; si corre con Java directo, sí.
