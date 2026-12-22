@@ -98,6 +98,7 @@ services:
         lp group default permission set essentials.tpdeny true
         lp group default permission set essentials.spawn true
         lp group default permission set essentials.back true
+        lp group default permission set essentials.back.ondeath true
         lp group default permission set essentials.msg true
         lp group default permission set essentials.r true
         lp group default permission set essentials.list true
