@@ -40,11 +40,11 @@ Valores iniciales del server. Los **técnicos** son una propuesta razonada. Los 
 
 En `paper-global.yml` y `paper-world-defaults.yml`. Ninguno cambia la mecánica del juego.
 
-**Cómo se aplican:** con parches JSON en `config/patches/`, que cambian solo las claves indicadas sobre la configuración por defecto de Paper; nunca se copia el archivo entero. La imagen descarga antes la configuración por defecto de la versión, así que los parches funcionan desde el primer arranque. `proxies.proxy-protocol` se activa junto con el túnel (#7), porque desactiva la entrada directa.
+**Cómo se aplican:** con parches JSON en `config/patches/`, que cambian solo las claves indicadas sobre la configuración por defecto de Paper; nunca se copia el archivo entero. La imagen descarga antes la configuración por defecto de la versión, así que los parches funcionan desde el primer arranque. `proxies.proxy-protocol` toma su valor de `PROXY_PROTOCOL` en `.env` (por defecto `true`), para poder desactivarlo si el plan de playit no lo permite.
 
 | Ajuste | Valor | Defecto | Motivo |
 |---|---|---|---|
-| `proxies.proxy-protocol` (global) | `true` | `false` | ADR-006: Paper recibe la IP real desde el túnel. Con esto rechaza cualquier conexión directa sin la cabecera del túnel |
+| `proxies.proxy-protocol` (global) | `true` (`PROXY_PROTOCOL` en `.env`) | `false` | ADR-006: Paper recibe la IP real desde el túnel. Con esto rechaza cualquier conexión directa sin la cabecera del túnel. El healthcheck de la imagen pasa a modo proxy (`USES_PROXY_PROTOCOL`) |
 | `anticheat.anti-xray.enabled` | `true` | `false` | RF-29: evita trampas de minería |
 | `anticheat.anti-xray.engine-mode` | `1` | `1` | Oculta los minerales con muy poco coste de CPU |
 | `environment.optimize-explosions` | `true` | `false` | Explosiones (TNT, creepers) más baratas con el mismo resultado |

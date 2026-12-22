@@ -1,0 +1,13 @@
+{
+  "$schema": "https://itzg.github.io/mc-image-helper/schemas/patch-definition.json",
+  "file": "/data/config/paper-global.yml",
+  "ops": [
+    {
+      "$set": {
+        "path": "$.proxies['proxy-protocol']",
+        "value": "${CFG_PROXY_PROTOCOL}",
+        "value-type": "bool"
+      }
+    }
+  ]
+}
