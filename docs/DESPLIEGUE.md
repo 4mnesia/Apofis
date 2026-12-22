@@ -56,14 +56,14 @@ Después, para usar Docker sin `sudo`: `sudo usermod -aG docker $USER`, y cierra
 
 ## 3. Clave SSH desde tu PC (para la CLI)
 
-En **PowerShell, en tu PC con Windows** (sustituye `USUARIO` e `IP`):
+En **tu PC de administración** (sustituye `USUARIO` e `IP`):
 
-```powershell
-ssh-keygen -t ed25519 -f $HOME\.ssh\apofis -C "apofis-admin"
-type $HOME\.ssh\apofis.pub | ssh USUARIO@IP "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
-```
+| Sistema | Comandos |
+|---|---|
+| **Linux / macOS** | `ssh-keygen -t ed25519 -f ~/.ssh/apofis -C "apofis-admin"` y después `ssh-copy-id -i ~/.ssh/apofis.pub USUARIO@IP` |
+| **Windows** (PowerShell) | `ssh-keygen -t ed25519 -f $HOME\.ssh\apofis -C "apofis-admin"` y después `type $HOME\.ssh\apofis.pub \| ssh USUARIO@IP "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"` |
 
-El segundo comando pide tu contraseña de Ubuntu una última vez. Después añade a `$HOME\.ssh\config` (créalo si no existe):
+El segundo comando pide tu contraseña de Ubuntu una última vez. Después añade a `~/.ssh/config` (en Windows, `$HOME\.ssh\config`; créalo si no existe):
 
 ```
 Host apofis
@@ -72,9 +72,9 @@ Host apofis
     IdentityFile ~/.ssh/apofis
 ```
 
-Comprueba que entra **sin pedir contraseña**: `ssh apofis true`. En `%USERPROFILE%\.apofis.json` (ver README) pon `"Host": "apofis"`.
+Comprueba que entra **sin pedir contraseña**: `ssh apofis true`. En `~/.apofis.json` (ver README) pon `"Host": "apofis"`.
 
-> La CLI se conecta sin interacción, así que la clave no puede pedir frase de paso, salvo que actives el servicio "OpenSSH Authentication Agent" de Windows y la cargues con `ssh-add`. Si la clave no tiene frase de paso, protégela: es solo para esta PC y esta red.
+> La CLI se conecta sin interacción, así que la clave no puede pedir frase de paso, salvo que la cargues en un agente con `ssh-add`. En Windows eso requiere activar el servicio "OpenSSH Authentication Agent"; en Linux suele estar ya activo con la sesión gráfica. Si la clave no tiene frase de paso, protégela: es solo para esta PC y esta red.
 
 ## 4. Clonar y configurar
 

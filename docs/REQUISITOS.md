@@ -149,7 +149,7 @@ Notas:
 | Imagen del server | `itzg/minecraft-server` con `TYPE=PAPER` | Trae el Java correcto, descarga Paper y plugins |
 | Backups | `itzg/mc-backup` en contenedor aparte | Soporta envío remoto (rclone/restic) para RF-15 |
 | Túnel | Agente de playit.gg en contenedor | Ver §8 |
-| CLI de administración | `apofis` en PowerShell, en la PC del admin, vía SSH | Ver §4 de [ARQUITECTURA.md](ARQUITECTURA.md) |
+| CLI de administración | `apofis` en Python (Windows o Linux), en la PC del admin, vía SSH | Ver §4 de [ARQUITECTURA.md](ARQUITECTURA.md) |
 | Panel web | Dockge (Fase 2, opcional) | Stack separado; ver ADR-002 en [ARQUITECTURA.md](ARQUITECTURA.md) |
 | Acceso al host | OpenSSH (solo clave), git | |
 | Java en el host | **No hace falta** | Paper 26.3 usa Java 25, que va dentro de la imagen; el Java 17 de tu PC no influye |

@@ -7,6 +7,9 @@ data/
 backups/
 panel/data/
 
+# Python (CLI y tests)
+__pycache__/
+
 # Sistema
 *.log
 Thumbs.db

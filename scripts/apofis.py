@@ -1,0 +1,314 @@
+#!/usr/bin/env python3
+"""CLI de administración de Apofis: opera el server por SSH (issues #10, #46 y #54).
+
+Funciona igual en Windows, Linux y macOS. Requiere Python 3.10 o posterior (solo la
+biblioteca estándar) y el cliente OpenSSH (ssh y scp). La configuración se lee de
+~/.apofis.json (plantilla: scripts/apofis.config.example.json).
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import posixpath
+import re
+import shlex
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+RUTA_CONFIG = Path.home() / ".apofis.json"
+
+# Estado del server en un solo viaje por SSH. Se envía en base64 para no depender de
+# comillas ni saltos de línea entre sistemas.
+ESTADO_REMOTO = r"""
+id=$(docker compose ps -q mc 2>/dev/null)
+if [ -z "$id" ]; then echo "Estado:    apagado"; exit 0; fi
+limpiar() { sed -E 's/\x1b\[[0-9;]*m//g; s/§.//g'; }
+echo "Estado:    $(docker inspect -f '{{.State.Status}}{{if .State.Health}} ({{.State.Health.Status}}){{end}}' "$id")"
+echo "Jugadores: $(docker compose exec -T mc rcon-cli minecraft:list 2>/dev/null | limpiar | head -1)"
+echo "TPS:       $(docker compose exec -T mc rcon-cli tps 2>/dev/null | limpiar | head -1)"
+echo "RAM:       $(docker stats --no-stream --format '{{.MemUsage}}' "$id")"
+echo "Mundo:     $(du -shc data/world data/world_nether data/world_the_end 2>/dev/null | tail -1 | cut -f1)"
+echo "Disco:     $(df -h . | awk 'NR==2 {print $4 " libres de " $2}')"
+ultimo=$(ls -t backups/ 2>/dev/null | grep -v '^latest' | head -1)
+echo "Backup:    ${ultimo:-ninguno}"
+echo "Túnel:     $(docker compose ps -a --format '{{.State}}' tunnel 2>/dev/null | head -1)"
+"""
+
+# Nombre de las copias que crea itzg/mc-backup: world-AAAAMMDD-HHMMSS.tar.zst
+PATRON_COPIA = re.compile(r"^.+-\d{8}-\d{6}\.(tar\.zst|tar\.gz|tgz)$")
+
+
+class ErrorApofis(Exception):
+    """Error esperado: se muestra al usuario sin traza."""
+
+
+# ---------------------------------------------------------------- configuración
+
+
+def normalizar_config(datos: dict, origen: str = "la configuración") -> dict:
+    """Valida el JSON de configuración y aplica los valores por defecto."""
+    faltan = [campo for campo in ("Host", "Usuario", "RutaRepo") if not datos.get(campo)]
+    if faltan:
+        raise ErrorApofis(f"Faltan campos en {origen}: {', '.join(faltan)}")
+    carpeta = datos.get("CarpetaBackups") or str(Path.home() / "apofis-backups")
+    return {
+        "host": datos["Host"],
+        "usuario": datos["Usuario"],
+        "ruta_repo": datos["RutaRepo"],
+        "puerto": int(datos.get("Puerto") or 22),
+        "mac": datos.get("Mac") or "",
+        "broadcast": datos.get("Broadcast") or "255.255.255.255",
+        "carpeta_backups": Path(carpeta).expanduser(),
+        "max_copias": int(datos.get("MaxCopiasLocales") or 30),
+    }
+
+
+def cargar_config(ruta: Path = RUTA_CONFIG) -> dict:
+    if not ruta.exists():
+        raise ErrorApofis(
+            f"No existe {ruta}. Copia scripts/apofis.config.example.json a esa ruta y ajusta los valores."
+        )
+    try:
+        # utf-8-sig: acepta el archivo aunque un editor de Windows le haya puesto BOM
+        datos = json.loads(ruta.read_text(encoding="utf-8-sig"))
+    except json.JSONDecodeError as error:
+        raise ErrorApofis(f"{ruta} no es un JSON válido: {error}") from error
+    return normalizar_config(datos, str(ruta))
+
+
+# ------------------------------------------------------------------------- SSH
+
+
+def destino(cfg: dict) -> str:
+    return f"{cfg['usuario']}@{cfg['host']}"
+
+
+def comando_ssh(cfg: dict, bash: str, interactivo: bool = False) -> list[str]:
+    """Comando ssh que ejecuta `bash` en la carpeta del repo, en la PC del server."""
+    opciones = ["-t"] if interactivo else ["-o", "BatchMode=yes"]
+    remoto = f"cd {shlex.quote(cfg['ruta_repo'])} && {bash}"
+    return ["ssh", "-p", str(cfg["puerto"]), *opciones, destino(cfg), remoto]
+
+
+def ejecutar(argumentos: list[str], capturar: bool = False) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(
+            argumentos, capture_output=capturar, text=True, encoding="utf-8", errors="replace"
+        )
+    except FileNotFoundError as error:
+        raise ErrorApofis(
+            f"No se encontró '{argumentos[0]}'. Instala el cliente OpenSSH (ssh y scp)."
+        ) from error
+
+
+def remoto(cfg: dict, bash: str, interactivo: bool = False, capturar: bool = False):
+    return ejecutar(comando_ssh(cfg, bash, interactivo), capturar)
+
+
+def ssh_disponible(cfg: dict) -> bool:
+    argumentos = ["ssh", "-p", str(cfg["puerto"]), "-o", "BatchMode=yes",
+                  "-o", "ConnectTimeout=5", destino(cfg), "true"]
+    return ejecutar(argumentos, capturar=True).returncode == 0
+
+
+def esperar_servidor(cfg: dict, segundos: int = 300) -> bool:
+    """Espera a que el server responda por RCON."""
+    limite = time.monotonic() + segundos
+    while time.monotonic() < limite:
+        prueba = "docker compose exec -T mc rcon-cli minecraft:list >/dev/null 2>&1"
+        if remoto(cfg, prueba, capturar=True).returncode == 0:
+            return True
+        time.sleep(5)
+    return False
+
+
+# ---------------------------------------------------------------- Wake-on-LAN
+
+
+def paquete_wol(mac: str) -> bytes:
+    """Paquete mágico: 6 bytes 0xFF seguidos de la MAC repetida 16 veces."""
+    partes = re.split(r"[:-]", mac.strip())
+    if len(partes) != 6 or not all(re.fullmatch(r"[0-9A-Fa-f]{2}", p) for p in partes):
+        raise ErrorApofis(f"MAC no válida: {mac!r} (formato AA:BB:CC:DD:EE:FF)")
+    return b"\xff" * 6 + bytes(int(p, 16) for p in partes) * 16
+
+
+def enviar_wol(mac: str, broadcast: str) -> None:
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as conexion:
+        conexion.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        conexion.sendto(paquete_wol(mac), (broadcast, 9))
+
+
+# ------------------------------------------------------------------- backups
+
+
+def es_copia(nombre: str) -> bool:
+    return bool(PATRON_COPIA.match(nombre)) and not nombre.startswith("latest")
+
+
+def plan_descargas(remotas: list[str], locales: set[str]) -> list[str]:
+    """Copias del server que aún no están en la PC de administración."""
+    return sorted(n for n in remotas if es_copia(n) and n not in locales)
+
+
+def plan_poda(locales: list[str], maximo: int) -> list[str]:
+    """Copias locales más antiguas que sobran para quedarse con `maximo`."""
+    copias = sorted(n for n in locales if es_copia(n))
+    if maximo <= 0 or len(copias) <= maximo:
+        return []
+    return copias[: len(copias) - maximo]
+
+
+def descargar_backups(cfg: dict) -> None:
+    """Copia a la PC de administración los backups nuevos del server (RF-15, #46)."""
+    listado = remoto(cfg, "ls -1 backups/ 2>/dev/null", capturar=True)
+    if listado.returncode != 0:
+        raise ErrorApofis("No se pudo listar backups/ en el server.")
+    carpeta: Path = cfg["carpeta_backups"]
+    carpeta.mkdir(parents=True, exist_ok=True)
+    locales = {p.name for p in carpeta.iterdir() if p.is_file()}
+    nuevas = plan_descargas(listado.stdout.split(), locales)
+    for nombre in nuevas:
+        origen = posixpath.join(cfg["ruta_repo"], "backups", nombre)
+        parcial = carpeta / (nombre + ".parcial")
+        copia = ejecutar(["scp", "-P", str(cfg["puerto"]), "-o", "BatchMode=yes",
+                          f"{destino(cfg)}:{origen}", str(parcial)])
+        if copia.returncode != 0:
+            parcial.unlink(missing_ok=True)
+            raise ErrorApofis(f"Falló la descarga de {nombre}.")
+        # Solo se da por buena al terminar: una descarga cortada no cuenta como copia
+        parcial.replace(carpeta / nombre)
+        print(f"  descargado {nombre}")
+    sobrantes = plan_poda([p.name for p in carpeta.iterdir() if p.is_file()], cfg["max_copias"])
+    for nombre in sobrantes:
+        (carpeta / nombre).unlink()
+    print(f"Backups en {carpeta}: {len(nuevas)} nuevos, {len(sobrantes)} antiguos borrados "
+          f"(se guardan los {cfg['max_copias']} más recientes).")
+
+
+# ------------------------------------------------------------------- comandos
+
+
+def mostrar_estado(cfg: dict) -> None:
+    script = base64.b64encode(ESTADO_REMOTO.strip().encode("utf-8")).decode("ascii")
+    salida = remoto(cfg, f"echo {script} | base64 -d | bash", capturar=True)
+    print(salida.stdout, end="")
+    if salida.returncode != 0:
+        raise ErrorApofis(salida.stderr.strip() or "No se pudo obtener el estado.")
+
+
+def cmd_wake(cfg: dict, _args) -> None:
+    if not cfg["mac"]:
+        raise ErrorApofis("Falta el campo 'Mac' en la configuración para usar Wake-on-LAN.")
+    enviar_wol(cfg["mac"], cfg["broadcast"])
+    print("Paquete de Wake-on-LAN enviado.")
+
+
+def cmd_start(cfg: dict, _args) -> None:
+    if not ssh_disponible(cfg):
+        if not cfg["mac"]:
+            raise ErrorApofis("La PC del server no responde por SSH y no hay MAC configurada para despertarla.")
+        print("La PC no responde: enviando Wake-on-LAN...")
+        enviar_wol(cfg["mac"], cfg["broadcast"])
+        limite = time.monotonic() + 180
+        while not ssh_disponible(cfg):
+            if time.monotonic() > limite:
+                raise ErrorApofis("La PC no respondió por SSH en 3 minutos.")
+            time.sleep(5)
+    print("Levantando el stack...")
+    if remoto(cfg, "docker compose up -d").returncode != 0:
+        raise ErrorApofis("docker compose up falló. ¿Falta secrets/playit_secret_key? Ver docs/PLAYIT.md.")
+    print("Esperando a que Paper esté listo...")
+    if not esperar_servidor(cfg):
+        raise ErrorApofis("El server no respondió en 5 minutos. Revisa: apofis logs")
+    print("Apofis en línea.")
+    mostrar_estado(cfg)
+
+
+def cmd_stop(cfg: dict, args) -> None:
+    if args.aviso > 0:
+        mensaje = shlex.quote(f"minecraft:say El server se apagará en {args.aviso} segundos")
+        remoto(cfg, f"docker compose exec -T mc rcon-cli {mensaje} >/dev/null", capturar=True)
+        print(f"Aviso enviado al chat; esperando {args.aviso} s...")
+        time.sleep(args.aviso)
+    print("Backup final...")
+    if remoto(cfg, "docker compose exec -T backup backup now").returncode != 0:
+        print("Aviso: el backup final falló; se apaga igualmente (queda el último backup horario).")
+    print("Copiando los backups a esta PC...")
+    try:
+        descargar_backups(cfg)
+    except ErrorApofis as error:
+        print(f"Aviso: {error}")
+    print("Apagando (Paper guarda el mundo al cerrar)...")
+    if remoto(cfg, "docker compose down").returncode != 0:
+        raise ErrorApofis("docker compose down falló. Revisa: apofis logs")
+    print("Apofis apagado.")
+    if args.apagar_pc:
+        print("Apagando la PC del server (pedirá tu contraseña de sudo)...")
+        remoto(cfg, "sudo shutdown -h now", interactivo=True)
+
+
+def cmd_status(cfg: dict, _args) -> None:
+    mostrar_estado(cfg)
+
+
+def cmd_console(cfg: dict, _args) -> None:
+    remoto(cfg, "docker compose exec mc rcon-cli", interactivo=True)
+
+
+def cmd_logs(cfg: dict, _args) -> None:
+    remoto(cfg, "docker compose logs -f --tail 100 mc", interactivo=True)
+
+
+def cmd_backup(cfg: dict, _args) -> None:
+    if remoto(cfg, "docker compose exec -T backup backup now").returncode != 0:
+        raise ErrorApofis("El backup falló. ¿Está encendido el server?")
+    print("Backup hecho.")
+
+
+def cmd_backups(cfg: dict, _args) -> None:
+    descargar_backups(cfg)
+
+
+def crear_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="apofis", description="Administra el server de Minecraft Apofis por SSH."
+    )
+    sub = parser.add_subparsers(dest="comando", required=True, metavar="comando")
+    sub.add_parser("start", help="enciende la PC si hace falta, levanta el stack y espera a Paper").set_defaults(func=cmd_start)
+    stop = sub.add_parser("stop", help="avisa, hace un backup final, lo copia a esta PC y apaga")
+    stop.add_argument("--aviso", type=int, default=30, help="segundos de aviso en el chat (0 = sin aviso)")
+    stop.add_argument("--apagar-pc", action="store_true", help="apaga también la PC del server")
+    stop.set_defaults(func=cmd_stop)
+    sub.add_parser("status", help="estado, jugadores, TPS, RAM, mundo, disco, backup y túnel").set_defaults(func=cmd_status)
+    sub.add_parser("console", help="consola del server (RCON)").set_defaults(func=cmd_console)
+    sub.add_parser("logs", help="logs del server en vivo").set_defaults(func=cmd_logs)
+    sub.add_parser("backup", help="backup manual inmediato en el server").set_defaults(func=cmd_backup)
+    sub.add_parser("backups", help="copia a esta PC los backups nuevos del server").set_defaults(func=cmd_backups)
+    sub.add_parser("wake", help="enciende la PC del server (Wake-on-LAN)").set_defaults(func=cmd_wake)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    # Salida en UTF-8 en todos los sistemas, también cuando va por una tubería en Windows
+    for flujo in (sys.stdout, sys.stderr):
+        if hasattr(flujo, "reconfigure"):
+            flujo.reconfigure(encoding="utf-8")
+    args = crear_parser().parse_args(argv)
+    try:
+        args.func(cargar_config(), args)
+    except ErrorApofis as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        return 130
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
