@@ -119,6 +119,33 @@ services:
       - ./data:/data
       - ./config/patches:/patches:ro
 
+  # Backups (RF-14, RNF-03, #9). Procedimiento y restauración: docs/BACKUPS.md
+  backup:
+    image: itzg/mc-backup:2026.12.3
+    restart: unless-stopped
+    depends_on:
+      - mc
+    environment:
+      TZ: ${TZ:-UTC}
+      # Pausa el guardado del mundo por RCON mientras copia, para que la copia sea coherente
+      RCON_HOST: mc
+      RCON_PASSWORD_FILE: /run/secrets/rcon_password
+      BACKUP_METHOD: tar
+      TAR_COMPRESS_METHOD: zstd
+      BACKUP_INTERVAL: 1h
+      INITIAL_DELAY: 5m
+      # Se guardan los de los últimos 7 días, con un máximo de 48 copias
+      PRUNE_BACKUPS_DAYS: "7"
+      PRUNE_BACKUPS_COUNT: "48"
+      LINK_LATEST: "true"
+      # PAUSE_IF_NO_PLAYERS se deja desactivado a propósito: consulta el puerto del juego,
+      # que con Proxy Protocol (ADR-006) rechaza la conexión, y los backups se detendrían
+    secrets:
+      - rcon_password
+    volumes:
+      - ./data:/data:ro
+      - ./backups:/backups
+
 secrets:
   rcon_password:
     file: ./secrets/rcon_password
