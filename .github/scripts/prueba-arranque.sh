@@ -98,7 +98,7 @@ else
 fi
 # Plugins esenciales (#8)
 plugins=$(rcon plugins)
-for p in Essentials EssentialsSpawn LuckPerms CoreProtect GriefPrevention ViaVersion; do
+for p in Essentials EssentialsSpawn LuckPerms CoreProtect GriefPrevention ViaVersion Chunky; do
   if grep -qw "$p" <<<"$plugins"; then
     echo "✔ Plugin cargado: $p"
   else
@@ -175,6 +175,18 @@ comprobar "jugador puede /back al lugar de su muerte (#11)" "$(permiso default e
 comprobar "mod puede revertir con CoreProtect" "$(permiso mod coreprotect.rollback)" "true"
 comprobar "jugador NO puede revertir con CoreProtect" "$(permiso default coreprotect.rollback)" "false"
 comprobar "admin tiene todos los permisos" "$(permiso admin '*')" "true"
+
+# Pregeneración con Chunky (#13): un radio pequeño con el server vacío, como cuando se
+# lanza sin nadie jugando, y debe terminar
+for c in "chunky world world" "chunky spawn" "chunky radius 64" "chunky start"; do rcon "$c" >/dev/null; done
+for _ in $(seq 1 40); do en_log 'Task finished for' && break; sleep 3; done
+if en_log 'Task finished for'; then
+  echo "✔ Chunky pregenera con el server vacío: $(grep -m1 -oE 'Task finished for.*' <<<"$(docker compose logs mc 2>/dev/null)" | cut -c1-120)"
+else
+  echo "::error::Chunky no terminó la pregeneración de prueba en 2 minutos"
+  grep -iE 'chunky|pausing|empty' <<<"$(docker compose logs mc 2>/dev/null)" | tail -8 || true
+  fallos=$((fallos + 1))
+fi
 
 semilla_inicial=$(semilla)
 echo "Semilla del mundo de prueba: $semilla_inicial"

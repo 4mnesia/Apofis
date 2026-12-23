@@ -191,6 +191,19 @@ def descargar_backups(cfg: dict) -> None:
           f"(se guardan los {cfg['max_copias']} más recientes).")
 
 
+# ---------------------------------------------------------------- pregenerar
+
+
+def comandos_pregenerar(radio: int) -> list[str]:
+    """Comandos de Chunky: el mundo normal alrededor del spawn y el Nether en proporción (÷ 8)."""
+    if radio <= 0:
+        raise ErrorApofis("El radio debe ser un número de bloques mayor que 0.")
+    return [
+        "chunky world world", "chunky spawn", f"chunky radius {radio}", "chunky start",
+        "chunky world world_nether", "chunky center 0 0", f"chunky radius {max(radio // 8, 1)}", "chunky start",
+    ]
+
+
 # ------------------------------------------------------------------- comandos
 
 
@@ -275,6 +288,26 @@ def cmd_backups(cfg: dict, _args) -> None:
     descargar_backups(cfg)
 
 
+def cmd_pregenerar(cfg: dict, args) -> None:
+    if args.pausar:
+        comandos = ["chunky pause"]
+    elif args.continuar:
+        comandos = ["chunky continue"]
+    else:
+        comandos = comandos_pregenerar(args.radio)
+    for comando in comandos:
+        resultado = remoto(cfg, f"docker compose exec -T mc rcon-cli {shlex.quote(comando)}", capturar=True)
+        if resultado.returncode != 0:
+            raise ErrorApofis(f"Falló '{comando}'. ¿Está encendido el server?")
+    if args.pausar:
+        print("Pregeneración pausada. Continúa con: apofis pregenerar --continuar")
+    elif args.continuar:
+        print("Pregeneración reanudada.")
+    else:
+        print(f"Pregeneración iniciada: radio {args.radio} en el mundo normal y {max(args.radio // 8, 1)} "
+              "en el Nether. Sigue el progreso con: apofis logs")
+
+
 def crear_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="apofis", description="Administra el server de Minecraft Apofis por SSH."
@@ -291,6 +324,12 @@ def crear_parser() -> argparse.ArgumentParser:
     sub.add_parser("backup", help="backup manual inmediato en el server").set_defaults(func=cmd_backup)
     sub.add_parser("backups", help="copia a esta PC los backups nuevos del server").set_defaults(func=cmd_backups)
     sub.add_parser("wake", help="enciende la PC del server (Wake-on-LAN)").set_defaults(func=cmd_wake)
+    preg = sub.add_parser("pregenerar", help="pregenera el centro del mapa con Chunky (sin nadie jugando)")
+    preg.add_argument("--radio", type=int, default=3000, help="radio en bloques alrededor del spawn (por defecto 3000)")
+    accion = preg.add_mutually_exclusive_group()
+    accion.add_argument("--pausar", action="store_true", help="pausa la pregeneración en curso")
+    accion.add_argument("--continuar", action="store_true", help="reanuda una pregeneración pausada")
+    preg.set_defaults(func=cmd_pregenerar)
     return parser
 
 

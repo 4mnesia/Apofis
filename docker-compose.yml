@@ -73,6 +73,7 @@ services:
         essentialsx:B0EYVC8h
         essentialsx-spawn:FLW2BHfp
         viaversion:kKCCUxhD
+        chunky:OHR5NWjD
 
       # Ajustes de Paper (CONFIGURACION §4, #34): parches que cambian solo las
       # claves indicadas sobre la configuración por defecto (config/patches/)
