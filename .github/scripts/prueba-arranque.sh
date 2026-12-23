@@ -98,7 +98,7 @@ else
 fi
 # Plugins esenciales (#8)
 plugins=$(rcon plugins)
-for p in Essentials EssentialsSpawn LuckPerms CoreProtect GriefPrevention ViaVersion Chunky; do
+for p in Essentials EssentialsSpawn LuckPerms CoreProtect GriefPrevention ViaVersion Chunky Vault QuickShop-Hikari; do
   if grep -qw "$p" <<<"$plugins"; then
     echo "✔ Plugin cargado: $p"
   else
@@ -175,6 +175,17 @@ comprobar "jugador puede /back al lugar de su muerte (#11)" "$(permiso default e
 comprobar "mod puede revertir con CoreProtect" "$(permiso mod coreprotect.rollback)" "true"
 comprobar "jugador NO puede revertir con CoreProtect" "$(permiso default coreprotect.rollback)" "false"
 comprobar "admin tiene todos los permisos" "$(permiso admin '*')" "true"
+comprobar "jugador puede /pay (#12)" "$(permiso default essentials.pay)" "true"
+comprobar "jugador puede crear tiendas de venta (#12)" "$(permiso default quickshop.create.sell)" "true"
+comprobar "jugador NO puede crear tiendas de admin" "$(permiso default quickshop.create.admin)" "false"
+# Economía (#12): EssentialsX debe registrarse como proveedor de Vault, que usa QuickShop
+echo "Vault: $(rcon vault-info 2>/dev/null | tr '\n' ' ' | cut -c1-200)"
+if grep -qi 'essentials' <<<"$(rcon vault-info 2>/dev/null)"; then
+  echo "✔ Economía de EssentialsX registrada en Vault"
+else
+  echo "::error::La economía de EssentialsX no aparece en Vault (vault-info)"
+  fallos=$((fallos + 1))
+fi
 
 # Pregeneración con Chunky (#13): un radio pequeño con el server vacío, como cuando se
 # lanza sin nadie jugando, y debe terminar
@@ -217,6 +228,8 @@ comprobar "PvP: sin castigo por desconectarse en combate" "$(valor_gp '.GriefPre
 comprobar "PvP: sin comandos bloqueados en combate" "$(valor_gp '.GriefPrevention.PvP.BlockedSlashCommands')" ""
 comprobar "PvP: permitido en claims de jugadores" "$(valor_gp '.GriefPrevention.PvP.ProtectPlayersInLandClaims.PlayerOwnedClaims')" "false"
 comprobar "PvP: spawn seguro (claims de admin)" "$(valor_gp '.GriefPrevention.PvP.ProtectPlayersInLandClaims.AdministrativeClaims')" "true"
+# Saldo inicial de EssentialsX (#12): otro parche que actúa desde el segundo arranque
+comprobar "saldo inicial de la economía (#12)" "$(docker compose exec -T mc cat /data/plugins/Essentials/config.yml | yq '."starting-balance"')" "100"
 
 echo "== 5. Backup y restauración (RF-14, RF-16, RNF-04) =="
 # Backup único: con BACKUP_INTERVAL=0 el contenedor hace una copia y termina
