@@ -95,7 +95,7 @@ Prioridad: **Debe** = imprescindible para lanzar · **Debería** = importante, p
 | RF-16 | Procedimiento de restauración documentado y probado al menos una vez | Debe |
 | RF-17 | Consola de admin sin entrar al juego (RCON por `docker exec`) | Debe |
 | RF-18 | Encender la PC del server en remoto (Wake-on-LAN) | Debería |
-| RF-19 | Pausa automática del server cuando no hay jugadores conectados | Debería |
+| RF-19 | Pausa automática del server cuando no hay jugadores conectados (pausa nativa de Minecraft, `pause-when-empty-seconds`) | Debería |
 | RF-27 | Panel web de gestión: encender/apagar el server, ver logs, abrir la consola y ver uso de recursos | Podría |
 | RF-28 | Comando `apofis` en la PC del admin con `status` (jugadores, TPS, RAM, tamaño del mundo, disco libre, último backup), `console`, `logs` y `backup` | Debe |
 

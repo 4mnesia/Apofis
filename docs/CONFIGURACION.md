@@ -35,6 +35,7 @@ Valores iniciales del server. Los **técnicos** son una propuesta razonada. Los 
 | `enable-rcon` | `true` | `false` | Lo usan la CLI y los backups; el puerto no sale de la red de Docker |
 | `enable-command-block` | `false` | `false` | Sin bloques de comandos en survival |
 | `enable-query` | `false` | `false` | No hace falta |
+| `pause-when-empty-seconds` | `300` (`PAUSE_WHEN_EMPTY_SECONDS` en `.env`) | `60` | RF-19 (#15). Pausa **nativa** de Minecraft: sin jugadores deja de simular el mundo y ahorra CPU, pero sigue aceptando conexiones, RCON y backups. Un jugador al entrar la reanuda. 5 minutos evitan pausar y reanudar cada vez que alguien se desconecta un momento. La pausa automática de la imagen (`ENABLE_AUTOPAUSE`) se descarta: su propia documentación no la recomienda desde 1.21.2, y congela el proceso, así que no despertaría con las conexiones del túnel, que entran por la interfaz local |
 
 ## 4. Paper — ajustes seguros
 

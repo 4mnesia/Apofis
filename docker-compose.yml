@@ -53,6 +53,9 @@ services:
       SPAWN_PROTECTION: "0"
       MOTD: Apofis
       PLAYER_IDLE_TIMEOUT: "0"
+      # Pausa nativa de Minecraft (#15): sin jugadores, deja de simular el mundo y ahorra
+      # CPU, pero sigue aceptando conexiones, RCON y backups. Un jugador al entrar la reanuda
+      PAUSE_WHEN_EMPTY_SECONDS: ${PAUSE_WHEN_EMPTY_SECONDS:-300}
 
       # RCON solo dentro de Docker: lo usan la CLI y los backups (RF-17)
       ENABLE_RCON: "true"
