@@ -110,6 +110,26 @@ class TestBackups(unittest.TestCase):
         self.assertEqual(apofis.plan_poda(locales * 3, 0), [])
 
 
+class TestPregenerar(unittest.TestCase):
+    def test_mundo_normal_y_nether_en_proporcion(self):
+        comandos = apofis.comandos_pregenerar(3000)
+        self.assertIn("chunky radius 3000", comandos)
+        self.assertIn("chunky radius 375", comandos)
+        self.assertEqual(comandos.count("chunky start"), 2)
+        self.assertLess(comandos.index("chunky world world"), comandos.index("chunky world world_nether"))
+
+    def test_radio_invalido(self):
+        with self.assertRaises(apofis.ErrorApofis):
+            apofis.comandos_pregenerar(0)
+
+    def test_opciones(self):
+        parser = apofis.crear_parser()
+        self.assertEqual(parser.parse_args(["pregenerar"]).radio, 3000)
+        self.assertTrue(parser.parse_args(["pregenerar", "--pausar"]).pausar)
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            parser.parse_args(["pregenerar", "--pausar", "--continuar"])
+
+
 class TestParser(unittest.TestCase):
     def test_comando_desconocido(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ctx:

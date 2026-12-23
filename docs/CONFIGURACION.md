@@ -111,7 +111,7 @@ Las versiones exactas viven en `docker-compose.yml`; la imagen descarga los plug
 
 | Plugin | De dónde sale | Cómo se fija |
 |---|---|---|
-| LuckPerms, CoreProtect, GriefPrevention, EssentialsX, EssentialsX Spawn, ViaVersion | Modrinth (`MODRINTH_PROJECTS`), todos en versión estable | Por **ID de versión**, que identifica un archivo concreto |
+| LuckPerms, CoreProtect, GriefPrevention, EssentialsX, EssentialsX Spawn, ViaVersion, Chunky | Modrinth (`MODRINTH_PROJECTS`), todos en versión estable | Por **ID de versión**, que identifica un archivo concreto |
 | spark | Viene **incluido en Paper** | No se instala aparte (RF-07) |
 
 **Cómo se actualizan:** Dependabot no ve estas versiones, así que se suben a mano con un PR que cambie el ID o la URL. La prueba de arranque de la CI comprueba que los cinco plugins cargan y que spark responde. Si un plugin cambia el formato de sus datos, se hace backup antes de desplegar.
@@ -139,6 +139,7 @@ Las versiones exactas viven en `docker-compose.yml`; la imagen descarga los plug
 | EssentialsX | Homes por rango | Jugador 3 · mod 5 · admin sin límite | Usa los grupos que ya trae su config por defecto (`default: 3`, `vip: 5`) mediante permisos, sin tocar su config |
 | LuckPerms | Cómo se versiona | Comandos `lp` en `RCON_CMDS_STARTUP` del compose | LuckPerms guarda los permisos en su base de datos, no en YAML; los comandos versionados mantienen la trazabilidad |
 | spark | — | Por defecto (incluido en Paper) | Se usa bajo demanda: `/spark tps`, `/spark profiler` |
+| Chunky | Pregeneración (RF-09, #13) | Radio 3000 alrededor del spawn y 375 en el Nether (÷ 8), lanzado a mano con `apofis pregenerar` | El mundo no tiene borde, así que se pregenera solo el centro, donde se concentra la actividad. Unos 1–2 GB; el tamaño real se anota al hacerlo. Chunky guarda el progreso y se puede pausar y reanudar |
 
 ## 7. A validar en la primera sesión
 
