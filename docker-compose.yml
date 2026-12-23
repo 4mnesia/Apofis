@@ -74,6 +74,8 @@ services:
         essentialsx-spawn:FLW2BHfp
         viaversion:kKCCUxhD
         chunky:OHR5NWjD
+        vaultunlocked:PekMzpZA
+        quickshop-hikari:dJg44Cdr
 
       # Ajustes de Paper (CONFIGURACION §4, #34): parches que cambian solo las
       # claves indicadas sobre la configuración por defecto (config/patches/)
@@ -106,6 +108,18 @@ services:
         lp group default permission set essentials.help true
         lp group default permission set essentials.rules true
         lp group default permission set essentials.motd true
+        lp group default permission set essentials.balance true
+        lp group default permission set essentials.pay true
+        lp group default permission set essentials.baltop true
+        lp group default permission set quickshop.create.sell true
+        lp group default permission set quickshop.create.buy true
+        lp group default permission set quickshop.create.cmd true
+        lp group default permission set quickshop.create.changeprice true
+        lp group default permission set quickshop.create.changeamount true
+        lp group default permission set quickshop.create.changeitem true
+        lp group default permission set quickshop.create.double true
+        lp group default permission set quickshop.create.stacks true
+        lp group default permission set quickshop.history true
         lp group mod permission set essentials.sethome.multiple.vip true
         lp group mod permission set essentials.kick true
         lp group mod permission set essentials.mute true

@@ -40,6 +40,8 @@ Según la gravedad: **aviso → expulsión → baneo temporal → baneo**. Los m
 | Volver al spawn | `/spawn` |
 | Volver atrás (o adonde moriste) | `/back` |
 | Mensaje privado | `/msg <jugador> <texto>`, y respondes con `/r <texto>` |
+| Dinero | `/balance` (tu saldo; empiezas con 100), `/pay <jugador> <cantidad>`, `/baltop` (ranking) |
+| Abrir una tienda | Pon un cofre con lo que quieras vender, **golpéalo con el objeto en la mano** y escribe el precio en el chat. Para comprar o vender en la tienda de otro, haz clic en su cofre |
 | Quién está conectado | `/list` |
 
 ¿Problemas con alguien o con el server? Habla con un mod o con el admin.

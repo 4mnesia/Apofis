@@ -111,7 +111,7 @@ Las versiones exactas viven en `docker-compose.yml`; la imagen descarga los plug
 
 | Plugin | De dónde sale | Cómo se fija |
 |---|---|---|
-| LuckPerms, CoreProtect, GriefPrevention, EssentialsX, EssentialsX Spawn, ViaVersion, Chunky | Modrinth (`MODRINTH_PROJECTS`), todos en versión estable | Por **ID de versión**, que identifica un archivo concreto |
+| LuckPerms, CoreProtect, GriefPrevention, EssentialsX, EssentialsX Spawn, ViaVersion, Chunky, VaultUnlocked, QuickShop-Hikari | Modrinth (`MODRINTH_PROJECTS`), todos en versión estable | Por **ID de versión**, que identifica un archivo concreto |
 | spark | Viene **incluido en Paper** | No se instala aparte (RF-07) |
 
 **Cómo se actualizan:** Dependabot no ve estas versiones, así que se suben a mano con un PR que cambie el ID o la URL. La prueba de arranque de la CI comprueba que los cinco plugins cargan y que spark responde. Si un plugin cambia el formato de sus datos, se hace backup antes de desplegar.
@@ -139,6 +139,9 @@ Las versiones exactas viven en `docker-compose.yml`; la imagen descarga los plug
 | EssentialsX | Homes por rango | Jugador 3 · mod 5 · admin sin límite | Usa los grupos que ya trae su config por defecto (`default: 3`, `vip: 5`) mediante permisos, sin tocar su config |
 | LuckPerms | Cómo se versiona | Comandos `lp` en `RCON_CMDS_STARTUP` del compose | LuckPerms guarda los permisos en su base de datos, no en YAML; los comandos versionados mantienen la trazabilidad |
 | spark | — | Por defecto (incluido en Paper) | Se usa bajo demanda: `/spark tps`, `/spark profiler` |
+| EssentialsX | Economía (RF-08, #12) | Moneda `$`, **saldo inicial 100** (parche `config/patches/essentials.json`; por defecto 0) | Con saldo 0, en una economía solo entre jugadores nadie puede hacer la primera compra. **Decisión a revisar:** el importe, y si se añaden otras fuentes de dinero (premios de admin con `/eco give`, venta al server con `/sell`) |
+| VaultUnlocked | Puente de economía | Por defecto | Reemplazo mantenido de Vault (se registra como `Vault`): conecta la economía de EssentialsX con QuickShop |
+| QuickShop-Hikari | Tiendas en cofres (RF-08, #12) | Por defecto | El jugador crea, gestiona y consulta el historial de sus tiendas. **No** puede crear tiendas de admin, tiendas en cofres de ender ni librarse de impuestos |
 | Chunky | Pregeneración (RF-09, #13) | Radio 3000 alrededor del spawn y 375 en el Nether (÷ 8), lanzado a mano con `apofis pregenerar` | El mundo no tiene borde, así que se pregenera solo el centro, donde se concentra la actividad. Unos 1–2 GB; el tamaño real se anota al hacerlo. Chunky guarda el progreso y se puede pausar y reanudar |
 
 ## 7. A validar en la primera sesión

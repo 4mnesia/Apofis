@@ -1,0 +1,7 @@
+{
+  "$schema": "https://itzg.github.io/mc-image-helper/schemas/patch-definition.json",
+  "file": "/data/plugins/Essentials/config.yml",
+  "ops": [
+    { "$set": { "path": "$['starting-balance']", "value": 100 } }
+  ]
+}
