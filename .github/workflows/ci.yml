@@ -160,6 +160,8 @@ jobs:
           cp .env.example .env
           # Menos memoria que en producción: basta para arrancar en el runner
           sed -i 's/^MEMORY=.*/MEMORY=2G/; s/^MEM_LIMIT=.*/MEM_LIMIT=3584m/' .env
+          # Pausa nativa corta para poder probarla (#15); en producción son 300 s
+          echo "PAUSE_WHEN_EMPTY_SECONDS=20" >> .env
           mkdir -p secrets
           openssl rand -base64 24 > secrets/rcon_password
           # El contenedor usa el UID 1000 y el runner otro: el secreto debe poder leerse

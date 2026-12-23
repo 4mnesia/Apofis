@@ -187,8 +187,20 @@ else
   fallos=$((fallos + 1))
 fi
 
-# Pregeneración con Chunky (#13): un radio pequeño con el server vacío, como cuando se
-# lanza sin nadie jugando, y debe terminar
+# Pausa nativa (#15). En la CI PAUSE_WHEN_EMPTY_SECONDS es corto: se espera a que el
+# server vacío se pause, y lo que sigue (RCON, Chunky, backups) se prueba ya en pausa
+comprobar "pause-when-empty-seconds" "$(propiedad pause-when-empty-seconds)" "20"
+for _ in $(seq 1 40); do en_log 'pausing' && break; sleep 3; done
+if en_log 'pausing'; then
+  echo "✔ El server vacío se pausa: $(grep -m1 -oE '[^]]*pausing.*' <<<"$(docker compose logs mc 2>/dev/null)" | sed 's/^: //' | cut -c1-100)"
+else
+  echo "::error::El server vacío no se pausó"
+  fallos=$((fallos + 1))
+fi
+comprobar "RCON responde con el server pausado" "$(rcon minecraft:list | grep -oE 'max of [0-9]+')" "max of 20"
+
+# Pregeneración con Chunky (#13): un radio pequeño con el server vacío (y pausado), como
+# cuando se lanza sin nadie jugando, y debe terminar
 for c in "chunky world world" "chunky spawn" "chunky radius 64" "chunky start"; do rcon "$c" >/dev/null; done
 for _ in $(seq 1 40); do en_log 'Task finished for' && break; sleep 3; done
 if en_log 'Task finished for'; then
