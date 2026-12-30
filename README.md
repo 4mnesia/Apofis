@@ -18,7 +18,7 @@ Servidor de Minecraft Java (Paper) para una comunidad de 5–15 jugadores, despl
 
 ## Ponerlo en marcha
 
-Sigue [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md): revisar la PC, Docker, la clave SSH para la CLI, clonar, configurar `.env` y `secrets/`, primer arranque y seguridad mínima. La guía respeta el otro server de Minecraft que ya hay en esa PC.
+Sigue [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md), que empieza con un instalador de un solo comando: revisar la PC, Docker, la clave SSH para la CLI, clonar, configurar `.env` y `secrets/`, primer arranque y seguridad mínima. La guía respeta el otro server de Minecraft que ya hay en esa PC.
 
 El server no publica ningún puerto: los jugadores entran por el túnel de playit ([docs/PLAYIT.md](docs/PLAYIT.md)).
 
