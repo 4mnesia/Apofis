@@ -10,9 +10,9 @@ Requisitos: RF-14 a RF-16, RNF-03 (pérdida máxima ≤ 1 h) y RNF-04 (restaurac
 | **Qué** | Todo `data/` (mundos y datos de los plugins: claims, registros de CoreProtect, rangos), sin los `.jar`, la caché ni los logs, que se recuperan solos |
 | **Cómo** | Por RCON pausa el guardado automático del server, fuerza un guardado, copia y lo reactiva, para que la copia sea coherente aunque haya gente jugando |
 | **Formato** | `tar` comprimido con zstd, en `backups/`. `backups/latest.tar.zst` apunta siempre a la última copia |
-| **Retención** | Los de los últimos 7 días, con un máximo de 48 copias |
+| **Retención** | **Una sola copia** (#64): cada backup nuevo reemplaza al anterior cuando termina. Ver [Por qué solo una copia](#por-qué-solo-una-copia) |
 | **Al apagar** | `apofis stop` hace un backup final y lo copia a tu PC de administración antes de apagar |
-| **Copia fuera del server** | En tu PC de administración (Windows o Linux), en `CarpetaBackups` de `~/.apofis.json` (por defecto `~/apofis-backups`). Se conservan las 30 más recientes (`MaxCopiasLocales`) |
+| **Copia fuera del server** | En tu PC de administración (Windows o Linux), en `CarpetaBackups` de `~/.apofis.json` (por defecto `~/apofis-backups`). También una sola copia, la más reciente (`MaxCopiasLocales`, por defecto 1) |
 
 `backups/` está fuera de git. Lo ideal es que esté en **otro disco** distinto del de `data/`: basta con montar ese disco en la carpeta `backups/` del repo.
 
@@ -26,6 +26,21 @@ Si el disco o la PC del server fallan, las copias de `backups/` se perderían co
 Para restaurar desde tu PC, primero sube la copia al server (`scp <copia> apofis:~/apofis/backups/`) y sigue los pasos de [Restaurar](#restaurar).
 
 **Por qué no se pausan los backups sin jugadores:** la opción `PAUSE_IF_NO_PLAYERS` consulta el puerto del juego, y con Proxy Protocol (ADR-006) el server rechaza esa consulta: los backups se detendrían sin avisar. Como el server es bajo demanda, solo está encendido mientras se juega.
+
+## Por qué solo una copia
+
+Decidido por el admin (#64): el otro server de la PC llegó a casi 100 GB en backups. Con un mundo sin borde, guardar muchas copias multiplica el tamaño del mundo (48 copias de un mundo de 2 GB serían 96 GB). Con una sola, los backups ocupan como mucho lo que ocupa el mundo comprimido. Durante unos segundos, mientras se escribe la copia nueva, conviven las dos.
+
+| Se mantiene | Se pierde |
+|---|---|
+| Copia cada hora y al apagar (RF-14): como mucho se pierde 1 h de juego (RNF-03) | El historial: no se puede volver a un estado anterior a la última copia |
+| Copia en tu PC de administración (RF-15), por si falla la PC del server | Margen para notar un problema: si el mundo se daña y no te das cuenta antes del siguiente backup, la copia buena se reemplaza |
+
+**El griefing no depende de los backups:** se deshace con el rollback de CoreProtect (`/co rollback`), que guarda su propio registro de 60 días.
+
+**Antes de un cambio arriesgado** (subir de versión, cambiar plugins), guarda aparte una copia a mano para que no la reemplace el siguiente backup: `cp backups/latest.tar.zst backups/antes-de-X.tar.zst`. La limpieza solo borra las copias automáticas (las que empiezan por `world-`), así que esa se queda hasta que la borres tú.
+
+Para guardar más copias, sube `PRUNE_BACKUPS_COUNT` en `docker-compose.yml` y `MaxCopiasLocales` en `~/.apofis.json`.
 
 ## Backup manual
 

@@ -32,7 +32,7 @@ El server no publica ningún puerto: los jugadores entran por el túnel de playi
 | `apofis console` | Consola del server (RCON). Sal con Ctrl+C |
 | `apofis logs` | Logs del server en vivo |
 | `apofis backup` | Backup manual inmediato en el server |
-| `apofis backups` | Copia a tu PC los backups nuevos del server (se guardan los 30 más recientes) |
+| `apofis backups` | Copia a tu PC el último backup del server (se guarda solo uno, que reemplaza al anterior) |
 | `apofis wake` | Solo enciende la PC (Wake-on-LAN) |
 | `apofis pregenerar` | Pregenera el centro del mapa con Chunky: radio 3000 alrededor del spawn y su parte del Nether (`--radio N`, `--pausar`, `--continuar`). Lánzalo sin nadie jugando; el progreso sale en `apofis logs` |
 

@@ -64,7 +64,7 @@ def normalizar_config(datos: dict, origen: str = "la configuración") -> dict:
         "mac": datos.get("Mac") or "",
         "broadcast": datos.get("Broadcast") or "255.255.255.255",
         "carpeta_backups": Path(carpeta).expanduser(),
-        "max_copias": int(datos.get("MaxCopiasLocales") or 30),
+        "max_copias": int(datos.get("MaxCopiasLocales") or 1),
     }
 
 
