@@ -244,12 +244,11 @@ comprobar "PvP: spawn seguro (claims de admin)" "$(valor_gp '.GriefPrevention.Pv
 comprobar "saldo inicial de la economía (#12)" "$(docker compose exec -T mc cat /data/plugins/Essentials/config.yml | yq '."starting-balance"')" "100"
 
 echo "== 5. Backup y restauración (RF-14, RF-16, RNF-04) =="
-# Una sola copia (#64): el backup debe borrar la copia automática anterior y respetar
-# una copia guardada a mano con otro nombre. Como root, igual que si la crease Docker
+# Una sola copia (#64): el backup debe borrar la copia anterior. Como root, igual que
+# si la crease Docker
 copia_vieja=backups/world-20000101-000000.tar.zst
-copia_manual=backups/antes-de-prueba.tar.zst
 sudo mkdir -p backups
-sudo touch "$copia_vieja" "$copia_manual"
+sudo touch "$copia_vieja"
 # Backup único: con BACKUP_INTERVAL=0 el contenedor hace una copia y termina
 if ! salida_backup=$(docker compose run --rm -e BACKUP_INTERVAL=0 -e INITIAL_DELAY=0 backup 2>&1); then
   echo "::group::Log del backup"; echo "$salida_backup" | tail -30; echo "::endgroup::"
@@ -257,9 +256,10 @@ fi
 automaticas=$(find backups -maxdepth 1 -type f -name 'world-*' | sort)
 comprobar "copias automáticas tras el backup (#64)" "$(grep -c . <<<"$automaticas" || true)" "1"
 comprobar "la copia anterior se reemplaza (#64)" "$([ -e "$copia_vieja" ] && echo sigue || echo borrada)" "borrada"
-comprobar "la copia guardada a mano se respeta (#64)" "$([ -e "$copia_manual" ] && echo sigue || echo borrada)" "sigue"
 copia=$(tail -1 <<<"$automaticas")
 [ "$copia" != "$copia_vieja" ] || copia=""
+# La restauración de docs/BACKUPS.md usa latest.tar.zst
+comprobar "latest.tar.zst apunta a la copia nueva" "$(readlink backups/latest.tar.zst)" "${copia##*/}"
 if [ -z "$copia" ]; then
   echo "::error::No se creó ningún backup en ./backups"
   echo "$salida_backup" | tail -15

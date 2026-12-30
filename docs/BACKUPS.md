@@ -38,7 +38,14 @@ Decidido por el admin (#64): el otro server de la PC llegó a casi 100 GB en bac
 
 **El griefing no depende de los backups:** se deshace con el rollback de CoreProtect (`/co rollback`), que guarda su propio registro de 60 días.
 
-**Antes de un cambio arriesgado** (subir de versión, cambiar plugins), guarda aparte una copia a mano para que no la reemplace el siguiente backup: `cp backups/latest.tar.zst backups/antes-de-X.tar.zst`. La limpieza solo borra las copias automáticas (las que empiezan por `world-`), así que esa se queda hasta que la borres tú.
+**Antes de un cambio arriesgado** (subir de versión, cambiar plugins), guarda una copia **fuera de `backups/`**, para que no la reemplace el siguiente backup:
+
+```sh
+mkdir -p ~/apofis-guardadas
+cp backups/latest.tar.zst ~/apofis-guardadas/antes-de-X.tar.zst
+```
+
+Dentro de `backups/` no sirve: la limpieza deja solo el archivo `.tar.zst` más reciente, se llame como se llame. Las copias de `~/apofis-guardadas` se quedan hasta que las borres tú.
 
 Para guardar más copias, sube `PRUNE_BACKUPS_COUNT` en `docker-compose.yml` y `MaxCopiasLocales` en `~/.apofis.json`.
 
