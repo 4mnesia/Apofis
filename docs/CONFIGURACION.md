@@ -70,7 +70,7 @@ Decidido por el admin el 2026-12-04 ([#11](https://github.com/4mnesia/Apofis/iss
 | Borde del mundo | Sin borde | Ver consecuencias abajo |
 | Semilla | Aleatoria | |
 | Nether y End | Activados | Valor por defecto, no se discutió |
-| `motd` | `Apofis` | Valor por defecto, no se discutió |
+| `motd` | `✦ INCA KOLA SERVER ✦` / `⛏ Survival con sabor nacional ⛏` | Nombre que se ve en la lista de servidores, en amarillo y azul. Elegido por el admin. El proyecto sigue llamándose Apofis |
 | `player-idle-timeout` | `0` (no expulsar) | Valor por defecto, no se discutió. Si spark muestra que los AFK causan lag, se pone 30 min |
 
 ### PvP

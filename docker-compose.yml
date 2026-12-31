@@ -51,7 +51,10 @@ services:
       HARDCORE: "false"
       PVP: "true"
       SPAWN_PROTECTION: "0"
-      MOTD: Apofis
+      # Texto de la lista de servidores: § + código de color; los espacios lo centran
+      MOTD: |-
+        §9                 §b§l✦ §e§lINCA KOLA §9§lSERVER §b§l✦
+        §7              §6⛏ §fSurvival con sabor nacional §6⛏
       PLAYER_IDLE_TIMEOUT: "0"
       # Pausa nativa de Minecraft (#15): sin jugadores, deja de simular el mundo y ahorra
       # CPU, pero sigue aceptando conexiones, RCON y backups. Un jugador al entrar la reanuda
