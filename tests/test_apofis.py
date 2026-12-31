@@ -1,6 +1,10 @@
 """Tests de la CLI apofis (#54). Solo biblioteca estándar: python -m unittest discover -s tests"""
 
+import base64
 import io
+import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -145,6 +149,20 @@ class TestParser(unittest.TestCase):
     def test_estado_remoto_es_ascii_en_base64(self):
         # El script de estado viaja en base64: debe poder codificarse sin errores
         apofis.ESTADO_REMOTO.strip().encode("utf-8")
+
+    def test_comando_script_conserva_el_script(self):
+        comando = apofis.comando_script("echo uno\necho 'dos' \"tres\"\n")
+        codificado = comando.split("echo ", 1)[1].split(" |", 1)[0]
+        self.assertEqual(base64.b64decode(codificado).decode("utf-8"), "echo uno\necho 'dos' \"tres\"")
+        self.assertTrue(comando.startswith('bash -c "$('))
+
+    @unittest.skipUnless(os.name == "posix" and shutil.which("bash"), "necesita bash de Linux o macOS")
+    def test_comando_script_no_depende_de_la_entrada_estandar(self):
+        # #66: un comando que lee la entrada estándar (como docker compose exec -T) no debe
+        # tragarse las líneas siguientes del script
+        comando = apofis.comando_script("cat > /dev/null\necho segunda linea")
+        salida = subprocess.run(["bash", "-c", comando], input="", capture_output=True, text=True)
+        self.assertIn("segunda linea", salida.stdout)
 
 
 if __name__ == "__main__":

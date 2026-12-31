@@ -22,8 +22,7 @@ from pathlib import Path
 
 RUTA_CONFIG = Path.home() / ".apofis.json"
 
-# Estado del server en un solo viaje por SSH. Se envía en base64 para no depender de
-# comillas ni saltos de línea entre sistemas.
+# Estado del server en un solo viaje por SSH (ver comando_script).
 ESTADO_REMOTO = r"""
 id=$(docker compose ps -q mc 2>/dev/null)
 if [ -z "$id" ]; then echo "Estado:    apagado"; exit 0; fi
@@ -36,7 +35,8 @@ echo "Mundo:     $(du -shc data/world data/world_nether data/world_the_end 2>/de
 echo "Disco:     $(df -h . | awk 'NR==2 {print $4 " libres de " $2}')"
 ultimo=$(ls -t backups/ 2>/dev/null | grep -v '^latest' | head -1)
 echo "Backup:    ${ultimo:-ninguno}"
-echo "Túnel:     $(docker compose ps -a --format '{{.State}}' tunnel 2>/dev/null | head -1)"
+tunel=$(docker compose ps -a --format '{{.State}}' tunnel 2>/dev/null | head -1)
+echo "Túnel:     ${tunel:-no creado}"
 """
 
 # Nombre de las copias que crea itzg/mc-backup: world-AAAAMMDD-HHMMSS.tar.zst
@@ -104,6 +104,17 @@ def ejecutar(argumentos: list[str], capturar: bool = False) -> subprocess.Comple
         raise ErrorApofis(
             f"No se encontró '{argumentos[0]}'. Instala el cliente OpenSSH (ssh y scp)."
         ) from error
+
+
+def comando_script(script: str) -> str:
+    """Comando que ejecuta un script de varias líneas en el server.
+
+    Viaja en base64 para no depender de comillas ni saltos de línea entre sistemas, y
+    como argumento de `bash -c`, no por la entrada estándar: `docker compose exec -T`
+    lee esa entrada y se tragaría el resto del script (#66).
+    """
+    codificado = base64.b64encode(script.strip().encode("utf-8")).decode("ascii")
+    return f'bash -c "$(echo {codificado} | base64 -d)"'
 
 
 def remoto(cfg: dict, bash: str, interactivo: bool = False, capturar: bool = False):
@@ -208,8 +219,7 @@ def comandos_pregenerar(radio: int) -> list[str]:
 
 
 def mostrar_estado(cfg: dict) -> None:
-    script = base64.b64encode(ESTADO_REMOTO.strip().encode("utf-8")).decode("ascii")
-    salida = remoto(cfg, f"echo {script} | base64 -d | bash", capturar=True)
+    salida = remoto(cfg, comando_script(ESTADO_REMOTO), capturar=True)
     print(salida.stdout, end="")
     if salida.returncode != 0:
         raise ErrorApofis(salida.stderr.strip() or "No se pudo obtener el estado.")
