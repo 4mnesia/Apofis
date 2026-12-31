@@ -6,5 +6,5 @@
   "Mac": "",
   "Broadcast": "255.255.255.255",
   "CarpetaBackups": "~/apofis-backups",
-  "MaxCopiasLocales": 30
+  "MaxCopiasLocales": 1
 }

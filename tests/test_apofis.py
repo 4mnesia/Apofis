@@ -18,7 +18,7 @@ class TestConfig(unittest.TestCase):
         cfg = apofis.normalizar_config(CONFIG_MINIMA)
         self.assertEqual(cfg["puerto"], 22)
         self.assertEqual(cfg["broadcast"], "255.255.255.255")
-        self.assertEqual(cfg["max_copias"], 30)
+        self.assertEqual(cfg["max_copias"], 1)
         self.assertEqual(cfg["mac"], "")
         self.assertEqual(cfg["carpeta_backups"], Path.home() / "apofis-backups")
 

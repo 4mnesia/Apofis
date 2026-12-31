@@ -162,9 +162,9 @@ services:
       TAR_COMPRESS_METHOD: zstd
       BACKUP_INTERVAL: 1h
       INITIAL_DELAY: 5m
-      # Se guardan los de los últimos 7 días, con un máximo de 48 copias
-      PRUNE_BACKUPS_DAYS: "7"
-      PRUNE_BACKUPS_COUNT: "48"
+      # Una sola copia (#64): la nueva sustituye a la anterior al terminar, para que los
+      # backups no se coman el disco (el mundo no tiene borde y crece al explorar)
+      PRUNE_BACKUPS_COUNT: "1"
       LINK_LATEST: "true"
       # PAUSE_IF_NO_PLAYERS se deja desactivado a propósito: consulta el puerto del juego,
       # que con Proxy Protocol (ADR-006) rechaza la conexión, y los backups se detendrían
