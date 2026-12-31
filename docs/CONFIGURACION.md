@@ -21,6 +21,7 @@ Valores iniciales del server. Los **técnicos** son una propuesta razonada. Los 
 | Memoria de Java (heap) | 6 GB (`MEMORY=6G`); 5 GB si la PC tiene 8 GB | Suficiente para 15 jugadores con plugins. Dar mucha más no mejora el rendimiento y le quita RAM al sistema y a la caché de disco |
 | Flags de la JVM | Las que **recomienda Paper para 26.3**, publicadas en su API (`JVM_XX_OPTS`) | Fuente oficial y específica de la versión, en lugar de las flags genéricas de Aikar. Al subir de versión se revisan |
 | Límite de memoria del contenedor | Heap + ~1,5 GB | Java usa memoria fuera del heap; un límite demasiado justo provoca cierres por falta de memoria |
+| **En la PC del server** (15 GB, #2) | **10 GB** de heap y **12 GB** de límite (`MEMORY=10G`, `MEM_LIMIT=12288m` en su `.env`) | Decidido por el admin el 2026-12-31 (#68): la PC es para el server. Al sistema y a la caché del disco les quedan unos 3 GB. Con discos mecánicos esa caché importa, así que no se le da toda la RAM. Por eso, **mientras Apofis está encendido**, ni el otro server ni modelos de Ollama: el otro server se cayó 13 veces por falta de memoria con 10 GB y sin límite. El límite del contenedor hace que, si Java se pasa, se reinicie solo Minecraft en vez de congelarse la PC |
 
 ## 3. `server.properties` — ajustes técnicos
 
