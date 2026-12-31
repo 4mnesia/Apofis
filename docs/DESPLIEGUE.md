@@ -14,6 +14,27 @@ Esa PC ya tiene otro server de Minecraft, que **no se toca**. Apofis está dise�
 | RAM y CPU | **Es lo único que comparten.** Revisa el paso 1 antes de elegir `MEMORY` |
 | Firewall | Si activas `ufw` (paso 7), primero comprueba qué puertos usa el otro server, o lo dejarías sin jugadores |
 
+## Camino rápido: el instalador
+
+En la consola de la PC del server (con teclado y pantalla), entra con tu usuario y escribe:
+
+```sh
+git clone https://github.com/4mnesia/Apofis.git ~/apofis && bash ~/apofis/scripts/instalar-servidor.sh
+```
+
+Pide tu contraseña de sudo y hace por ti los pasos 1, 2 y 4 de esta guía, y la parte automática del 7:
+
+| Hace | No hace |
+|---|---|
+| Muestra CPU, RAM, discos, red, IP, MAC y si la PC admite Wake-on-LAN (paso 1) | Parar, mover ni tocar el otro server |
+| Instala SSH, y Docker desde el repositorio oficial si falta (paso 2) | Publicar puertos |
+| Activa las actualizaciones de seguridad automáticas (paso 7) | Cambiar la configuración de SSH o el firewall: eso va a mano, después de entrar con clave (paso 7) |
+| Crea `.env` (zona horaria y memoria según la RAM) y la contraseña de RCON (paso 4) | Poner la clave de playit ni arrancar el server |
+
+Se puede repetir sin peligro: no reinstala Docker ni cambia un `.env` o una contraseña que ya existan. Al terminar muestra la IP para conectarte por SSH y lo que falta. Si responde `git: command not found`, instala git antes: `sudo apt-get install -y git`.
+
+Después sigue en el paso 3 (clave SSH desde tu PC), y en el 4 solo te queda la clave de playit, `WHITELIST` y `OPS`. Luego, los pasos 5, 6 y 7.
+
 ## 1. Revisar la PC (#2)
 
 Comandos de solo lectura:
