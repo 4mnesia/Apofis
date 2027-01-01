@@ -280,6 +280,82 @@ class TestMenu(unittest.TestCase):
         self.assertIn("en la PC del server", salida)
 
 
+class TestActualizar(unittest.TestCase):
+    """#80: apofis actualizar trae main y solo reinicia cuando hace falta y se puede."""
+
+    BASE = {
+        "git fetch": (0, ""),
+        "git status --porcelain": (0, ""),
+        "git rev-list --count": (0, "2\n"),
+        "git diff --name-only": (0, "docker-compose.yml\nREADME.md\n"),
+        "ps -q --status running mc": (0, "abc123\n"),
+        "minecraft:list": (0, "There are 0 of a max of 20 players online: \n"),
+    }
+
+    def actualizar(self, solo_sin_jugadores=True, **cambios):
+        respuestas = {**self.BASE, **cambios}
+        llamadas = []
+
+        def remoto(_cfg, bash, interactivo=False, capturar=False):
+            llamadas.append(bash)
+            codigo, salida = next((r for clave, r in respuestas.items() if clave in bash), (0, ""))
+            return subprocess.CompletedProcess([], codigo, stdout=salida, stderr="")
+
+        cfg = apofis.normalizar_config(CONFIG_MINIMA)
+        args = apofis.crear_parser().parse_args(["actualizar", *(["--solo-sin-jugadores"] if solo_sin_jugadores else [])])
+        salida = io.StringIO()
+        with mock.patch.object(apofis, "remoto", side_effect=remoto), mock.patch("sys.stdout", salida):
+            args.func(cfg, args)
+        return salida.getvalue(), llamadas
+
+    def hizo(self, llamadas, texto):
+        return any(texto in llamada for llamada in llamadas)
+
+    def test_al_dia_no_toca_nada(self):
+        salida, llamadas = self.actualizar(**{"git rev-list --count": (0, "0\n")})
+        self.assertIn("ya tiene lo último", salida)
+        self.assertFalse(self.hizo(llamadas, "git merge"))
+
+    def test_con_cambios_locales_no_actualiza(self):
+        with self.assertRaises(apofis.ErrorApofis):
+            self.actualizar(**{"git status --porcelain": (0, " M docker-compose.yml\n")})
+
+    def test_solo_documentacion_no_reinicia(self):
+        salida, llamadas = self.actualizar(**{"git diff --name-only": (0, "docs/ACTUALIZACIONES.md\nscripts/apofis.py\n")})
+        self.assertTrue(self.hizo(llamadas, "git merge -q --ff-only origin/main"))
+        self.assertFalse(self.hizo(llamadas, "backup now"))
+        self.assertFalse(self.hizo(llamadas, "up -d"))
+
+    def test_con_jugadores_lo_deja_para_otro_momento(self):
+        salida, llamadas = self.actualizar(**{"minecraft:list": (0, "There are 2 of a max of 20 players online: A, B\n")})
+        self.assertIn("otro momento", salida)
+        self.assertFalse(self.hizo(llamadas, "git merge"))
+        self.assertFalse(self.hizo(llamadas, "backup now"))
+
+    def test_sin_jugadores_copia_el_mundo_antes_de_reiniciar(self):
+        _, llamadas = self.actualizar(**{"git diff --name-only": (0, "config/server-icon.png\n")})
+        copia = next(i for i, c in enumerate(llamadas) if "antes-de-actualizar.tar.zst" in c)
+        merge = next(i for i, c in enumerate(llamadas) if "git merge" in c)
+        recrear = next(i for i, c in enumerate(llamadas) if "up -d --force-recreate" in c)
+        self.assertLess(copia, merge)
+        self.assertLess(merge, recrear)
+
+    def test_server_apagado_no_lo_enciende(self):
+        salida, llamadas = self.actualizar(**{"ps -q --status running mc": (0, "")})
+        self.assertTrue(self.hizo(llamadas, "git merge"))
+        self.assertFalse(self.hizo(llamadas, "up -d"))
+        self.assertIn("apagado", salida)
+
+    def test_a_mano_reinicia_aunque_haya_jugadores(self):
+        _, llamadas = self.actualizar(solo_sin_jugadores=False,
+                                      **{"minecraft:list": (0, "There are 1 of a max of 20 players online: A\n")})
+        self.assertTrue(self.hizo(llamadas, "up -d --force-recreate"))
+
+    def test_si_falla_la_copia_no_actualiza(self):
+        with self.assertRaises(apofis.ErrorApofis):
+            self.actualizar(**{"backup now": (1, "")})
+
+
 class TestWakeOnLan(unittest.TestCase):
     def test_paquete(self):
         paquete = apofis.paquete_wol("AA:BB:CC:DD:EE:FF")

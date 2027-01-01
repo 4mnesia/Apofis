@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CLI de administración de Apofis (issues #10, #46, #54, #70 y #74).
+"""CLI de administración de Apofis (issues #10, #46, #54, #70, #74 y #80).
 
 Desde la PC del admin opera el server por SSH: funciona igual en Windows, Linux y macOS,
 con Python 3.10 o posterior (solo la biblioteca estándar) y el cliente OpenSSH (ssh y
@@ -394,6 +394,52 @@ def cmd_pregenerar(cfg: dict, args) -> None:
               "en el Nether. Sigue el progreso con: apofis logs")
 
 
+# Copia del mundo antes de aplicar una actualización (#80): el backup nuevo, guardado fuera
+# de backups/ para que no lo reemplace el siguiente backup horario (docs/BACKUPS.md)
+COPIA_PREVIA = (
+    "docker compose exec -T backup backup now >/dev/null && mkdir -p ~/apofis-guardadas "
+    "&& cp -L backups/latest.tar.zst ~/apofis-guardadas/antes-de-actualizar.tar.zst"
+)
+
+
+def cmd_actualizar(cfg: dict, args) -> None:
+    """Trae lo último de main al server y lo aplica (#80, ADR-009)."""
+    if remoto(cfg, "git fetch -q origin main", capturar=True).returncode != 0:
+        raise ErrorApofis("No se pudo consultar GitHub desde el server.")
+    locales = remoto(cfg, "git status --porcelain --untracked-files=no", capturar=True).stdout.strip()
+    if locales:
+        raise ErrorApofis(f"El repo del server tiene cambios locales; no se actualiza:\n{locales}")
+    pendientes = remoto(cfg, "git rev-list --count HEAD..origin/main", capturar=True).stdout.strip()
+    if pendientes in ("", "0"):
+        print("El server ya tiene lo último de main.")
+        return
+    archivos = remoto(cfg, "git diff --name-only HEAD origin/main", capturar=True).stdout.split()
+    # Solo el compose y config/ cambian el server; scripts y docs no piden reiniciar
+    reiniciar = any(a == "docker-compose.yml" or a.startswith("config/") for a in archivos)
+    encendido = bool(remoto(cfg, "docker compose ps -q --status running mc", capturar=True).stdout.strip())
+    if reiniciar and encendido:
+        if args.solo_sin_jugadores and not rcon(cfg, "minecraft:list").startswith("There are 0 "):
+            print("Hay jugadores conectados: la actualización se deja para otro momento.")
+            return
+        print("Guardando una copia del mundo en ~/apofis-guardadas/antes-de-actualizar.tar.zst...")
+        if remoto(cfg, COPIA_PREVIA).returncode != 0:
+            raise ErrorApofis("No se pudo guardar la copia previa; no se actualiza.")
+    print(f"Trayendo {pendientes} cambio(s) de main...")
+    if remoto(cfg, "git merge -q --ff-only origin/main").returncode != 0:
+        raise ErrorApofis("git merge --ff-only falló. Revisa el repo del server.")
+    if not reiniciar:
+        print("Actualizado. No cambió nada del server, así que no hace falta reiniciar.")
+    elif not encendido:
+        print("Actualizado. El server está apagado: los cambios se aplican al encenderlo.")
+    else:
+        print("Aplicando los cambios (se recrea el stack)...")
+        if remoto(cfg, "docker compose up -d --force-recreate").returncode != 0:
+            raise ErrorApofis("docker compose up falló. Revisa: apofis logs")
+        if not esperar_servidor(cfg):
+            raise ErrorApofis("El server no respondió en 5 minutos. Revisa: apofis logs")
+        print("Actualizado y en línea.")
+
+
 def rcon(cfg: dict, comando: str) -> str:
     """Manda un comando a la consola del server y devuelve la respuesta, sin colores."""
     resultado = remoto(cfg, f"docker compose exec -T mc rcon-cli {shlex.quote(comando)}", capturar=True)
@@ -630,6 +676,10 @@ def menu(cfg: dict) -> None:
         rcon(cfg, f"lp user {nombre} parent set {grupo}")
         print(f"Listo: {nombre} pasa a {grupo}. LuckPerms lo confirma en el log (Terminal del server).")
 
+    def actualizar() -> None:
+        if confirmar("¿Traer lo último de main? Si cambió la configuración, el server se reinicia"):
+            cmd_actualizar(cfg, opciones_de(solo_sin_jugadores=False))
+
     def pregenerar(pausar: bool = False, continuar: bool = False) -> None:
         if pausar or continuar or confirmar("¿Pregenerar el centro del mapa? Mejor sin nadie jugando"):
             cmd_pregenerar(cfg, opciones_de(radio=3000, pausar=pausar, continuar=continuar))
@@ -657,6 +707,7 @@ def menu(cfg: dict) -> None:
         ("Iniciar", lambda: cmd_start(cfg, None)),
         ("Reiniciar", reiniciar),
         ("Detener", detener),
+        ("Actualizar (traer lo último de main)", actualizar),
     ]
     if not cfg["local"]:
         servidor.append(("Encender la PC (Wake-on-LAN)", lambda: cmd_wake(cfg, None)))
@@ -720,6 +771,10 @@ def crear_parser() -> argparse.ArgumentParser:
     sub.add_parser("logs", help="logs del server en vivo").set_defaults(func=cmd_logs)
     sub.add_parser("backup", help="backup manual inmediato en el server").set_defaults(func=cmd_backup)
     sub.add_parser("backups", help="copia a esta PC los backups nuevos del server").set_defaults(func=cmd_backups)
+    act = sub.add_parser("actualizar", help="trae lo último de main al server y lo aplica, con copia previa")
+    act.add_argument("--solo-sin-jugadores", action="store_true",
+                     help="no reinicia si hay alguien conectado (lo usa la tarea nocturna)")
+    act.set_defaults(func=cmd_actualizar)
     sub.add_parser("wake", help="enciende la PC del server (Wake-on-LAN)").set_defaults(func=cmd_wake)
     preg = sub.add_parser("pregenerar", help="pregenera el centro del mapa con Chunky (sin nadie jugando)")
     preg.add_argument("--radio", type=int, default=3000, help="radio en bloques alrededor del spawn (por defecto 3000)")

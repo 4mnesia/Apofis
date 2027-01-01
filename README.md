@@ -35,6 +35,7 @@ El server no publica ningún puerto: los jugadores entran por el túnel de playi
 | `apofis console` | Terminal del server: el log en vivo y, debajo, tus comandos (sin `/`). Sal con `exit` o Ctrl+C; el server sigue encendido |
 | `apofis logs` | Logs del server en vivo |
 | `apofis backup` | Backup manual inmediato en el server |
+| `apofis actualizar` | Trae lo último de `main` al server y lo aplica, con una copia del mundo antes. Lo hace solo cada madrugada si no hay nadie jugando ([docs/ACTUALIZACIONES.md](docs/ACTUALIZACIONES.md)) |
 | `apofis backups` | Copia a tu PC el último backup del server (se guarda solo uno, que reemplaza al anterior) |
 | `apofis wake` | Solo enciende la PC (Wake-on-LAN) |
 | `apofis pregenerar` | Pregenera el centro del mapa con Chunky: radio 3000 alrededor del spawn y su parte del Nether (`--radio N`, `--pausar`, `--continuar`). Lánzalo sin nadie jugando; el progreso sale en `apofis logs` |
@@ -58,7 +59,7 @@ El server no publica ningún puerto: los jugadores entran por el túnel de playi
 
 | Operación | Cómo |
 |---|---|
-| Actualizar a lo último de `main` | `git pull && docker compose up -d` (Compose recrea solo lo que cambió) |
+| Actualizar a lo último de `main` | Solo, cada madrugada. Al momento: `apofis actualizar` |
 | Restaurar un backup | [docs/BACKUPS.md](docs/BACKUPS.md) |
 | Dar rango de mod a alguien | `apofis console` → `lp user <nombre> parent add mod` |
 | Añadir a alguien a la whitelist | `apofis console` → `whitelist add <nombre>` |
