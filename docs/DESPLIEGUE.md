@@ -105,14 +105,14 @@ En la PC del server:
 cd ~
 git clone https://github.com/4mnesia/Apofis.git apofis
 cd apofis
-cp .env.example .env && nano .env          # TZ y MEMORY (paso 1); OPS vacío (ADR-010)
+cp .env.example .env && nano .env          # TZ y MEMORY (paso 1)
 mkdir -p secrets && chmod 700 secrets
 openssl rand -base64 24 > secrets/rcon_password && chmod 600 secrets/rcon_password
 nano secrets/playit_secret_key             # la clave del agente (docs/PLAYIT.md)
 chmod 600 secrets/playit_secret_key
 ```
 
-El server está abierto (ADR-010): `WHITELIST` no se usa, y `OPS` se deja vacío, porque sin verificación de cuentas cualquiera podría usar el nombre de un OP. Se administra con `apofis console`.
+El server está abierto (ADR-010): no hay `WHITELIST` ni `OPS`, porque sin verificación de cuentas cualquiera podría usar el nombre de un OP. Se administra con `apofis console`.
 
 ## 5. Primer arranque
 
