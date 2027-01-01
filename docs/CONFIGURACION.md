@@ -27,8 +27,8 @@ Valores iniciales del server. Los **técnicos** son una propuesta razonada. Los 
 
 | Propiedad | Valor | Defecto | Motivo |
 |---|---|---|---|
-| `online-mode` | `false` | `true` | RF-02, ADR-010: entran launchers no oficiales. Nada verifica quién es cada jugador, así que nadie tiene OP por nombre (`OPS` vacío) |
-| `white-list` | `false` | `false` | RF-02, ADR-010: entra cualquiera que tenga la dirección |
+| `online-mode` | `false` | `true` | RF-02, ADR-010: entran launchers no oficiales. Nada verifica quién es cada jugador, así que nadie tiene OP por nombre: el compose no pasa `OPS` (#87) |
+| `white-list` | `false` | `false` | RF-02, ADR-010: entra cualquiera que tenga la dirección. El compose no pasa `WHITELIST`: la imagen activa la whitelist sola si trae nombres (#87) |
 | `enforce-whitelist` | `false` | `false` | Sin efecto sin whitelist |
 | `enforce-secure-profile` | `false` | `true` | Sin `online-mode` no hay firma de chat; con `true`, los launchers no oficiales no podrían entrar |
 | `max-players` | `20` | `20` | Margen sobre los 15 previstos |

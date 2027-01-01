@@ -260,14 +260,19 @@ class TestMenu(unittest.TestCase):
         self.assertIn("DIRECCION_PUBLICA", llamadas[0])
 
     def test_menu_valida_el_nombre_antes_de_mandarlo(self):
-        salida, llamadas = self.navegar(["2", "3", "x;rm -rf /", "", "0", "0"])
+        salida, llamadas = self.navegar(["2", "2", "x;rm -rf /", "", "0", "0"])
         self.assertIn("Nombre no válido", salida)
         self.assertEqual(llamadas, [])
 
-    def test_menu_anade_a_la_whitelist(self):
-        salida, llamadas = self.navegar(["2", "3", "Steve", "", "0", "0"], stdout_remoto="Added Steve\n")
-        self.assertEqual(llamadas, ["docker compose exec -T mc rcon-cli 'whitelist add Steve'"])
-        self.assertIn("Added Steve", salida)
+    def test_menu_expulsa_a_un_jugador(self):
+        salida, llamadas = self.navegar(["2", "2", "Steve", "", "0", "0"], stdout_remoto="Kicked Steve\n")
+        self.assertEqual(llamadas, ["docker compose exec -T mc rcon-cli 'kick Steve'"])
+        self.assertIn("Kicked Steve", salida)
+
+    def test_menu_no_ofrece_whitelist_ni_op(self):
+        salida, _ = self.navegar(["2", "0", "0"])
+        self.assertNotIn("whitelist", salida.lower())
+        self.assertNotIn("OP", salida)
 
     def test_menu_opcion_no_valida_y_fin_de_entrada(self):
         salida, _ = self.navegar(["9", "", EOFError()])

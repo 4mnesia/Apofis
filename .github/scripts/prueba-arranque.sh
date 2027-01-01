@@ -83,6 +83,8 @@ comprobar "white-list" "$(propiedad white-list)" "false"
 comprobar "enforce-whitelist" "$(propiedad enforce-whitelist)" "false"
 comprobar "online-mode" "$(propiedad online-mode)" "false"
 comprobar "enforce-secure-profile" "$(propiedad enforce-secure-profile)" "false"
+# El .env de la CI trae WHITELIST y OPS, como uno viejo: no deben llegar al server (#87)
+comprobar "sin OPs aunque el .env tenga OPS (#87)" "$(docker compose exec -T mc cat /data/ops.json | tr -d ' \n')" "[]"
 comprobar "difficulty" "$(propiedad difficulty)" "hard"
 comprobar "gamemode" "$(propiedad gamemode)" "survival"
 comprobar "view-distance" "$(propiedad view-distance)" "10"

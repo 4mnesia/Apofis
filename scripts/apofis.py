@@ -645,13 +645,11 @@ def menu(cfg: dict) -> None:
     def mostrar(comando: str) -> None:
         print(rcon(cfg, comando) or "(sin respuesta)")
 
-    def con_nombre(plantilla: str, nota: str = ""):
+    def con_nombre(plantilla: str):
         def accion() -> None:
             nombre = pedir_nombre()
             if nombre:
                 mostrar(plantilla.format(nombre))
-                if nota:
-                    print(pintar(nota, GRIS))
         return accion
 
     def aviso_segun_jugadores() -> int:
@@ -670,7 +668,8 @@ def menu(cfg: dict) -> None:
         nombre = pedir_nombre()
         if not nombre:
             return
-        grupo = {"1": "default", "2": "mod", "3": "admin"}.get(preguntar("Rango: 1) jugador  2) mod  3) admin: "))
+        # Sin rango admin por nombre: sin verificación de cuentas, cualquiera podría usarlo (ADR-010)
+        grupo = {"1": "default", "2": "mod"}.get(preguntar("Rango: 1) jugador  2) mod: "))
         if not grupo:
             raise ErrorApofis("Opción no válida.")
         rcon(cfg, f"lp user {nombre} parent set {grupo}")
@@ -711,17 +710,14 @@ def menu(cfg: dict) -> None:
     ]
     if not cfg["local"]:
         servidor.append(("Encender la PC (Wake-on-LAN)", lambda: cmd_wake(cfg, None)))
-    nota_env = "Si está en {} del .env del server, quítalo también de ahí o volverá al reiniciar."
+    # Sin whitelist ni OP: el server está abierto y nadie tiene OP por nombre (ADR-010)
     jugadores = [
         ("Ver conectados", lambda: mostrar("minecraft:list")),
-        ("Ver whitelist", lambda: mostrar("whitelist list")),
-        ("Añadir a la whitelist", con_nombre("whitelist add {}")),
-        ("Quitar de la whitelist", con_nombre("whitelist remove {}", nota_env.format("WHITELIST"))),
-        ("Dar OP", con_nombre("op {}")),
-        ("Quitar OP", con_nombre("deop {}", nota_env.format("OPS"))),
+        ("Expulsar", con_nombre("kick {}")),
         ("Banear", con_nombre("ban {}")),
         ("Desbanear", con_nombre("pardon {}")),
-        ("Cambiar rango (jugador, mod, admin)", rango),
+        ("Ver baneados", lambda: mostrar("banlist players")),
+        ("Cambiar rango (jugador o mod)", rango),
     ]
     mundo = [("Backup ahora", lambda: cmd_backup(cfg, None))]
     if not cfg["local"]:
