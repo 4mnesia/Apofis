@@ -72,6 +72,7 @@ Decidido por el admin el 2026-12-04 ([#11](https://github.com/4mnesia/Apofis/iss
 | Semilla | Aleatoria | |
 | Nether y End | Activados | Valor por defecto, no se discutió |
 | `motd` | `✦ INCA KOLA SERVER ✦` / `⛏ Survival con sabor nacional ⛏` | Nombre que se ve en la lista de servidores, en amarillo y azul. Elegido por el admin. El proyecto sigue llamándose Apofis |
+| Ícono | `config/server-icon.png` (64x64), con `ICON` y `OVERRIDE_ICON` | Elegido por el admin (#72): una botella amarilla riéndose con cara XD, en pixel art. Es un dibujo original, sin fotos ni el logo de la marca, porque el repo es público |
 | `player-idle-timeout` | `0` (no expulsar) | Valor por defecto, no se discutió. Si spark muestra que los AFK causan lag, se pone 30 min |
 
 ### PvP

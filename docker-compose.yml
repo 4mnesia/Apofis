@@ -55,6 +55,10 @@ services:
       MOTD: |-
         §9                 §b§l✦ §e§lINCA KOLA §9§lSERVER §b§l✦
         §7              §6⛏ §fSurvival con sabor nacional §6⛏
+      # Ícono de la lista de servidores (#72): dibujo original en config/server-icon.png.
+      # OVERRIDE_ICON lo vuelve a copiar en cada arranque, así un cambio en git se aplica
+      ICON: /apofis/server-icon.png
+      OVERRIDE_ICON: "TRUE"
       PLAYER_IDLE_TIMEOUT: "0"
       # Pausa nativa de Minecraft (#15): sin jugadores, deja de simular el mundo y ahorra
       # CPU, pero sigue aceptando conexiones, RCON y backups. Un jugador al entrar la reanuda
@@ -146,6 +150,7 @@ services:
     volumes:
       - ./data:/data
       - ./config/patches:/patches:ro
+      - ./config/server-icon.png:/apofis/server-icon.png:ro
 
   # Backups (RF-14, RNF-03, #9). Procedimiento y restauración: docs/BACKUPS.md
   backup:
