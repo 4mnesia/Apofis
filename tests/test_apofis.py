@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import apofis  # noqa: E402
@@ -41,7 +42,8 @@ class TestConfig(unittest.TestCase):
 
     def test_archivo_inexistente(self):
         with self.assertRaises(apofis.ErrorApofis) as ctx:
-            apofis.cargar_config(Path(tempfile.gettempdir()) / "no-existe-apofis.json")
+            apofis.cargar_config(Path(tempfile.gettempdir()) / "no-existe-apofis.json",
+                                 repo=Path(tempfile.gettempdir()))
         self.assertIn("apofis.config.example.json", str(ctx.exception))
 
     def test_json_invalido(self):
@@ -72,6 +74,72 @@ class TestSsh(unittest.TestCase):
     def test_ruta_con_espacios_va_entre_comillas(self):
         cfg = apofis.normalizar_config({**CONFIG_MINIMA, "RutaRepo": "/home/admin/mi server"})
         self.assertTrue(apofis.comando_ssh(cfg, "true")[-1].startswith("cd '/home/admin/mi server' && "))
+
+
+class TestModoLocal(unittest.TestCase):
+    """#70: la CLI también funciona dentro de la PC del server, sin SSH."""
+
+    def test_config_local_no_pide_usuario_ni_ruta(self):
+        cfg = apofis.normalizar_config({"Host": "local"})
+        self.assertTrue(cfg["local"])
+        self.assertEqual(cfg["ruta_repo"], str(apofis.REPO))
+
+    def test_config_remota_no_es_local(self):
+        self.assertFalse(apofis.normalizar_config(CONFIG_MINIMA)["local"])
+
+    def test_comando_local_no_usa_ssh(self):
+        cfg = apofis.normalizar_config({"Host": "local", "RutaRepo": "/home/admin/mi server"})
+        self.assertEqual(apofis.comando_servidor(cfg, "docker compose ps"),
+                         ["bash", "-c", "cd '/home/admin/mi server' && docker compose ps"])
+
+    def test_comando_remoto_usa_ssh(self):
+        cfg = apofis.normalizar_config(CONFIG_MINIMA)
+        self.assertEqual(apofis.comando_servidor(cfg, "true"), apofis.comando_ssh(cfg, "true"))
+
+    def test_detecta_la_pc_del_server(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            repo = Path(carpeta)
+            (repo / "docker-compose.yml").write_text("name: apofis\n", encoding="utf-8")
+            with mock.patch.object(apofis.shutil, "which", return_value="/usr/bin/docker"):
+                self.assertFalse(apofis.en_el_server(repo, sistema="posix"))  # aún sin .env
+                (repo / ".env").write_text("", encoding="utf-8")
+                self.assertTrue(apofis.en_el_server(repo, sistema="posix"))
+                self.assertFalse(apofis.en_el_server(repo, sistema="nt"))
+            with mock.patch.object(apofis.shutil, "which", return_value=None):
+                self.assertFalse(apofis.en_el_server(repo, sistema="posix"))
+
+    def test_sin_configuracion_en_el_server_usa_modo_local(self):
+        with tempfile.TemporaryDirectory() as carpeta, \
+                mock.patch.object(apofis, "en_el_server", return_value=True):
+            cfg = apofis.cargar_config(Path(carpeta) / "no-existe.json", repo=Path(carpeta))
+        self.assertTrue(cfg["local"])
+        self.assertEqual(cfg["ruta_repo"], str(Path(carpeta)))
+
+    def test_backups_y_wake_solo_desde_la_pc_del_admin(self):
+        cfg = apofis.normalizar_config({"Host": "local"})
+        for comando in (apofis.cmd_backups, apofis.cmd_wake):
+            with self.assertRaises(apofis.ErrorApofis) as ctx:
+                comando(cfg, None)
+            self.assertIn("PC de administración", str(ctx.exception))
+
+    @unittest.skipUnless(os.name == "posix" and shutil.which("bash"), "necesita bash de Linux o macOS")
+    def test_terminal_no_le_quita_el_teclado_a_rcon(self):
+        # Docker falso: "logs" intenta leer el teclado (no debe poder) y "exec" hace de rcon-cli
+        with tempfile.TemporaryDirectory() as carpeta:
+            falso = Path(carpeta) / "docker"
+            falso.write_text(
+                "#!/bin/sh\n"
+                'case "$2" in\n'
+                '  logs) echo "linea del log"; read -r robado && echo "ROBADO: $robado"; exec sleep 30 ;;\n'
+                '  exec) read -r comando; echo "rcon recibe: $comando" ;;\n'
+                "esac\n", encoding="utf-8")
+            falso.chmod(0o755)
+            entorno = {**os.environ, "PATH": f"{carpeta}:{os.environ['PATH']}"}
+            salida = subprocess.run(["bash", "-c", apofis.comando_script(apofis.CONSOLA)], input="list\n",
+                                    capture_output=True, text=True, env=entorno, timeout=20)
+        self.assertIn("linea del log", salida.stdout)
+        self.assertIn("rcon recibe: list", salida.stdout)
+        self.assertNotIn("ROBADO", salida.stdout)
 
 
 class TestWakeOnLan(unittest.TestCase):

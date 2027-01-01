@@ -22,14 +22,14 @@ Sigue [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md), que empieza con un instalador de
 
 El server no publica ningún puerto: los jugadores entran por el túnel de playit ([docs/PLAYIT.md](docs/PLAYIT.md)).
 
-## Uso diario: la CLI `apofis` (desde tu PC con Windows o Linux)
+## Uso diario: la CLI `apofis` (desde tu PC con Windows o Linux, o en el propio server)
 
 | Comando | Qué hace |
 |---|---|
 | `apofis start` | Despierta la PC si está apagada (Wake-on-LAN, si configuraste la MAC), levanta el stack y espera a que Paper esté listo |
 | `apofis stop` | Avisa en el chat (30 s, ajustable con `--aviso`), hace un backup final, **lo copia a tu PC** y apaga el server. Con `--apagar-pc` apaga también la PC |
 | `apofis status` | Estado, jugadores, TPS, RAM, tamaño del mundo, disco libre, último backup y túnel |
-| `apofis console` | Consola del server (RCON). Sal con Ctrl+C |
+| `apofis console` | Terminal del server: el log en vivo y, debajo, tus comandos (sin `/`). Sal con `exit` o Ctrl+C; el server sigue encendido |
 | `apofis logs` | Logs del server en vivo |
 | `apofis backup` | Backup manual inmediato en el server |
 | `apofis backups` | Copia a tu PC el último backup del server (se guarda solo uno, que reemplaza al anterior) |
@@ -48,6 +48,8 @@ El server no publica ningún puerto: los jugadores entran por el túnel de playi
    | **Windows** (PowerShell) | `$p = [Environment]::GetEnvironmentVariable('Path','User'); [Environment]::SetEnvironmentVariable('Path', "$p;$PWD\scripts", 'User')`, y abre una terminal nueva |
 
    Sin instalar nada también funciona: `python scripts/apofis.py status`.
+
+**En la propia PC del server** funciona igual y sin configurar nada: el instalador crea el comando `apofis`, y la CLI usa Docker directamente en lugar de SSH. Ahí no aplican `apofis backups` ni `apofis wake`, que son para tu PC.
 
 **Otras operaciones (en la PC del server, desde la carpeta del repo):**
 
