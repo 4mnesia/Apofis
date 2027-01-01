@@ -1,7 +1,7 @@
 # Stack apofis. Arquitectura: docs/ARQUITECTURA.md · Valores: docs/CONFIGURACION.md
 #
 # Lo que define el server (versión, reglas, rendimiento) vive aquí, en git.
-# En .env solo va lo propio del host y de las personas (zona horaria, RAM, whitelist),
+# En .env solo va lo propio del host y de las personas (zona horaria, RAM, jugadores),
 # y las contraseñas en secrets/. Ninguno de los dos se sube a git.
 name: apofis
 
@@ -33,10 +33,13 @@ services:
         -XX:InitiatingHeapOccupancyPercent=15 -XX:MaxTenuringThreshold=1 -XX:SurvivorRatio=32
 
       # server.properties técnicos (CONFIGURACION §3)
-      ONLINE_MODE: "true"
-      # Siempre activa: con WHITELIST vacía el server queda cerrado, no abierto (RF-02)
-      ENABLE_WHITELIST: "true"
-      ENFORCE_WHITELIST: "true"
+      # Server abierto (RF-02, ADR-010, #85): entran launchers no oficiales y no hay whitelist.
+      # Nada verifica quién es cada jugador, así que nadie tiene OP por nombre: se administra
+      # con apofis console (RCON). Sin online-mode tampoco hay firma de chat
+      ONLINE_MODE: "false"
+      ENFORCE_SECURE_PROFILE: "false"
+      ENABLE_WHITELIST: "false"
+      ENFORCE_WHITELIST: "false"
       WHITELIST: ${WHITELIST:-}
       OPS: ${OPS:-}
       MAX_PLAYERS: "20"

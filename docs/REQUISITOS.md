@@ -15,7 +15,7 @@ Servidor de **Minecraft Java Edition** con **Paper**, modo **survival con extras
 | Estilo | Survival + protección, homes, tpa, economía | Típico de server de comunidad |
 | Reglas de juego | Difícil, PvP en todo el mundo salvo el spawn, sin `keepInventory`, sin borde | Decidido en #11; detalle en [CONFIGURACION.md](CONFIGURACION.md) §5 |
 | Versión del server | Última estable de Paper (26.3) + ViaVersion para que entren clientes más nuevos | Decidido el 2026-12-21: Paper 26.4.1 está en alpha y 3 de los 5 plugins aún no lo soportan (ADR-007) |
-| Jugadores | 5–15 simultáneos, con whitelist | Comunidad cerrada, no pública |
+| Jugadores | 5–15 simultáneos, sin whitelist y con cualquier launcher (ADR-010) | Algunos amigos usan launchers no oficiales. La dirección solo se comparte con el grupo |
 | Hosting | PC dedicada en casa con Linux | Sin coste mensual; Linux consume menos que Windows |
 | Disponibilidad | Bajo demanda | Se enciende cuando se va a jugar |
 | Despliegue | Docker + Docker Compose | Flexibilidad: cambiar versión/plugins/máquina sin reinstalar |
@@ -33,7 +33,7 @@ Servidor de **Minecraft Java Edition** con **Paper**, modo **survival con extras
 - Mods (Fabric/NeoForge) o modpacks
 - Minijuegos o varios servidores enlazados por proxy (Velocity)
 - Disponibilidad 24/7
-- Server público abierto a desconocidos
+- Anunciar el server en listas públicas: la dirección solo se comparte con el grupo, aunque quien la tenga puede entrar (ADR-010)
 
 ### MVP (v1.0)
 
@@ -57,7 +57,7 @@ Servidor de **Minecraft Java Edition** con **Paper**, modo **survival con extras
 2. Durante esa sesión el TPS se mantiene ≥ 19,5 (informe de spark enlazado en el issue).
 3. Un backup se restaura en un mundo de prueba en ≤ 30 min.
 4. `apofis start` deja el server jugable en < 2 min con la PC encendida, y `apofis stop` deja un backup final.
-5. Una cuenta que no está en la whitelist es rechazada.
+5. Un jugador con launcher no oficial entra, y nadie tiene OP dentro del juego (ADR-010).
 6. No hay ningún puerto abierto en el router y SSH solo acepta clave.
 7. Las reglas están publicadas en `docs/REGLAS.md` y la configuración aplicada según [CONFIGURACION.md](CONFIGURACION.md).
 8. `main` está etiquetado como `v1.0.0`.
@@ -71,7 +71,7 @@ Prioridad: **Debe** = imprescindible para lanzar · **Debería** = importante, p
 | ID | Requisito | Prioridad |
 |---|---|---|
 | RF-01 | Survival en la última versión de Minecraft con soporte de Paper. Si un plugin "Debe" aún no tiene versión estable para ella, se usa una build de desarrollo fijada y probada por la CI (decidido el 2026-12-05) | Debe |
-| RF-02 | Whitelist activa y `online-mode=true` (solo cuentas oficiales aprobadas) | Debe |
+| RF-02 | Acceso abierto: `online-mode=false` y sin whitelist, para que entren launchers no oficiales. Sin OP ni rango de admin por nombre: se administra por RCON (cambiado por el admin el 2027-01-01, ADR-010; antes, whitelist y `online-mode=true`) | Debe |
 | RF-03 | Protección de terreno por jugador (GriefPrevention) | Debe |
 | RF-04 | Registro y rollback de bloques/cofres para deshacer griefing (CoreProtect) | Debe |
 | RF-05 | Comandos de calidad de vida: `/home`, `/spawn`, `/tpa`, `/back` (EssentialsX) | Debe |
