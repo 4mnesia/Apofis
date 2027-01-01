@@ -16,7 +16,7 @@ Valores iniciales del server. Los **técnicos** son una propuesta razonada. Los 
 | Ajuste | Valor | Motivo |
 |---|---|---|
 | Versión de Minecraft | **26.3**, fijada en `docker-compose.yml` | RF-01, RF-23. Es la última estable de Paper: la 26.4.1 solo tiene builds alpha (2026-12-21). Los clientes 26.4.1 entran con ViaVersion (RF-30, ADR-007) |
-| Build de Paper | **277** (canal estable, 2026-12-12) | Las actualizaciones son deliberadas |
+| Build de Paper | La última del canal **estable** para esa versión, fijada en `docker-compose.yml` | Las actualizaciones son deliberadas: un workflow diario propone cada build nueva por PR, y la prueba de arranque la valida antes del merge (#78, ADR-008, [ACTUALIZACIONES.md](ACTUALIZACIONES.md)). El número no se repite aquí porque cambia con cada PR |
 | Imagen | `itzg/minecraft-server`, variante `java25`, con el tag fijado en `docker-compose.yml` | RF-23. Paper 26.3 exige Java 25. El tag exacto no se repite aquí porque Dependabot lo actualiza en el compose |
 | Memoria de Java (heap) | 6 GB (`MEMORY=6G`); 5 GB si la PC tiene 8 GB | Suficiente para 15 jugadores con plugins. Dar mucha más no mejora el rendimiento y le quita RAM al sistema y a la caché de disco |
 | Flags de la JVM | Las que **recomienda Paper para 26.3**, publicadas en su API (`JVM_XX_OPTS`) | Fuente oficial y específica de la versión, en lugar de las flags genéricas de Aikar. Al subir de versión se revisan |

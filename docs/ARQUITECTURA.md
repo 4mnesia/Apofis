@@ -148,17 +148,20 @@ El diseño permite crecer sin rehacer nada:
 Apofis/
 ├─ .github/
 │  ├─ ISSUE_TEMPLATE/      plantillas: tarea, bug, solicitud de plugin
-│  ├─ workflows/           CI (GitHub Actions)
+│  ├─ workflows/           CI (GitHub Actions) y búsqueda diaria de builds de Paper
+│  ├─ scripts/             prueba de arranque y buscador de Paper (buscar_paper.py)
 │  └─ pull_request_template.md
 ├─ config/
-│  └─ patches/             parches JSON sobre la configuración por defecto (Paper, plugins)
+│  ├─ patches/             parches JSON sobre la configuración por defecto (Paper, plugins)
+│  └─ server-icon.png      ícono de la lista de servidores
 ├─ docs/                   toda la documentación
 ├─ panel/                  (Fase 2, opcional) stack del panel
 ├─ scripts/
-│  ├─ apofis.py            CLI de administración (PC del admin, Windows o Linux)
+│  ├─ apofis.py            CLI de administración y menú (PC del admin o el propio server)
 │  ├─ apofis / apofis.cmd  lanzadores para Linux/macOS y Windows
-│  └─ apofis.config.example.json
-├─ tests/                  tests de la CLI
+│  ├─ apofis.config.example.json
+│  └─ instalar-servidor.sh instalador de un comando para la PC del server
+├─ tests/                  tests de la CLI y del buscador de Paper
 ├─ docker-compose.yml      stack apofis: mc, backup, tunnel
 ├─ .env.example            plantilla sin secretos
 ├─ .gitattributes          fuerza LF
@@ -180,3 +183,4 @@ Solo existen en el host, fuera de git: `.env`, `secrets/`, `data/`, `backups/` (
 | ADR-005 | Despliegue manual (`git pull` + `compose up`) | CD con runner self-hosted | Pocos cambios; un runner en repo público es un riesgo de seguridad. |
 | ADR-006 | Proxy Protocol v2 y ningún puerto de Minecraft publicado: todos entran por el túnel | Sin Proxy Protocol y 25565 publicado en la LAN | Paper ve la IP real (bans por IP, multicuentas, logs) y el server no expone ningún puerto. A cambio, el admin también entra por el túnel y nadie puede jugar si se cae internet. Si el plan gratis no permite Proxy Protocol, se revisa esta decisión. |
 | ADR-007 | Server en la última versión **estable** de Paper (26.3) con ViaVersion para clientes más nuevos (decidido el 2026-12-21) | Subir ya a 26.4.1; obligar a los jugadores a elegir 26.3 en el launcher | Paper 26.4.1 solo tiene builds alpha y LuckPerms, CoreProtect y GriefPrevention aún no lo soportan. Pedir a cada jugador que cambie de versión es fricción y fuente de errores. ViaVersion es un plugin muy extendido y su 5.13.2 añade explícitamente soporte para clientes 26.4.1. Se sube de versión cuando Paper y los plugins sean estables en la nueva. |
+| ADR-008 | Builds nuevas de Paper propuestas por un workflow diario, con issue, PR y prueba de arranque. Los saltos de versión de Minecraft solo se avisan con un issue (decidido el 2027-01-01, #78) | Descargar siempre la última build al arrancar; actualizar solo a mano | Cumple RF-01 (seguir la última versión) sin trabajo manual y respeta RF-23: cada build queda fijada en git y pasa por PR y CI antes de llegar al server. Subir de versión de Minecraft no tiene vuelta atrás para el mundo y depende de que los plugins la soporten, así que lo decide el admin. El PR se abre con un token del admin (`ACTUALIZADOR_TOKEN`), porque GitHub no lanza la CI en los PR creados con el token del workflow. |
