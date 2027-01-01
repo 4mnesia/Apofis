@@ -123,7 +123,7 @@ flowchart LR
 | Minecraft vía túnel | Internet | **Abierto** (ADR-010): sin whitelist ni verificación de cuentas. Nadie tiene OP por nombre (se administra por RCON). Claims, rollback de CoreProtect y backups. Sin Proxy Protocol no se puede banear por IP |
 | Minecraft 25565 | Nadie: no se publica en el host | Solo accesible por el túnel; Paper exige la cabecera Proxy Protocol |
 | Clave del agente playit | — | *Secret* de Compose fuera de git. Quien la tenga controla los túneles: si se filtra, se rota ([PLAYIT.md](PLAYIT.md)) |
-| SSH 22 | LAN | La usa la CLI. Solo clave; `ufw` solo para la LAN |
+| SSH 22 | LAN y Tailscale | La usa la CLI. Solo clave y sin root; `ufw` solo para la LAN y Tailscale; fail2ban (`scripts/asegurar-servidor.sh`) |
 | RCON 25575 | Red interna de Docker | No se publica |
 | Panel 5001 (Fase 2, si se implementa) | LAN | Contraseña fuerte; `ufw` solo para la LAN. **Quien entra al panel controla el host** (usa `docker.sock`) |
 
@@ -161,7 +161,8 @@ Apofis/
 │  ├─ apofis.py            CLI de administración y menú (PC del admin o el propio server)
 │  ├─ apofis / apofis.cmd  lanzadores para Linux/macOS y Windows
 │  ├─ apofis.config.example.json
-│  └─ instalar-servidor.sh instalador de un comando para la PC del server
+│  ├─ instalar-servidor.sh instalador de un comando para la PC del server
+│  └─ asegurar-servidor.sh SSH solo con clave, firewall, fail2ban y todo el disco
 ├─ tests/                  tests de la CLI y del buscador de Paper
 ├─ docker-compose.yml      stack apofis: mc, backup, tunnel
 ├─ .env.example            plantilla sin secretos
