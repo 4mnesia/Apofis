@@ -4,10 +4,12 @@ import base64
 import io
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 from contextlib import redirect_stderr
 from pathlib import Path
 from unittest import mock
@@ -140,6 +142,140 @@ class TestModoLocal(unittest.TestCase):
         self.assertIn("linea del log", salida.stdout)
         self.assertIn("rcon recibe: list", salida.stdout)
         self.assertNotIn("ROBADO", salida.stdout)
+
+
+def png_de_prueba(pixeles, canales=3, filtro=0):
+    """Codifica un PNG de 8 bits aplicando a cada fila el filtro indicado (0 a 4)."""
+    ancho, paso = len(pixeles[0]), len(pixeles[0]) * canales
+    datos, anterior = b"", bytes(paso)
+    for fila_pixeles in pixeles:
+        fila = bytes(v for pixel in fila_pixeles for v in pixel)
+        filtrada = bytearray()
+        for i in range(paso):
+            a = fila[i - canales] if i >= canales else 0
+            b = anterior[i]
+            c = anterior[i - canales] if i >= canales else 0
+            p = a + b - c
+            prediccion = [0, a, b, (a + b) // 2,
+                          a if abs(p - a) <= abs(p - b) and abs(p - a) <= abs(p - c)
+                          else b if abs(p - b) <= abs(p - c) else c][filtro]
+            filtrada.append((fila[i] - prediccion) & 255)
+        datos += bytes([filtro]) + bytes(filtrada)
+        anterior = fila
+
+    def chunk(tipo, cuerpo):
+        return struct.pack(">I", len(cuerpo)) + tipo + cuerpo + struct.pack(">I", zlib.crc32(tipo + cuerpo))
+
+    cabecera = struct.pack(">IIBBBBB", ancho, len(pixeles), 8, {3: 2, 4: 6}[canales], 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", cabecera) + chunk(b"IDAT", zlib.compress(datos))
+            + chunk(b"IEND", b""))
+
+
+def imagen(lado, canales=3):
+    return [[((x * 37 + y * 11) % 256, (x * 7 + y * 53) % 256, (x * 101 + y * 3) % 256, 200)[:canales]
+             for x in range(lado)] for y in range(lado)]
+
+
+class TestMenu(unittest.TestCase):
+    """#74: menú interactivo con la botella del ícono en la portada."""
+
+    def setUp(self):
+        self.carpeta = tempfile.TemporaryDirectory()
+        self.addCleanup(self.carpeta.cleanup)
+
+    def guardar(self, contenido, nombre="icono.png"):
+        ruta = Path(self.carpeta.name) / nombre
+        ruta.write_bytes(contenido)
+        return ruta
+
+    def test_lee_png_con_los_cinco_filtros(self):
+        original = imagen(6)
+        esperado = [[pixel[:3] for pixel in fila] for fila in original]
+        for filtro in range(5):
+            with self.subTest(filtro=filtro):
+                ruta = self.guardar(png_de_prueba(original, filtro=filtro))
+                self.assertEqual(apofis.leer_png(ruta), esperado)
+
+    def test_lee_png_con_transparencia(self):
+        original = imagen(4, canales=4)
+        ruta = self.guardar(png_de_prueba(original, canales=4, filtro=4))
+        self.assertEqual(apofis.leer_png(ruta), [[pixel[:3] for pixel in fila] for fila in original])
+
+    def test_png_no_valido_o_inexistente(self):
+        self.assertIsNone(apofis.leer_png(Path(self.carpeta.name) / "no-existe.png"))
+        self.assertIsNone(apofis.leer_png(self.guardar(b"no es un png")))
+
+    def test_portada_dibuja_dos_pixeles_por_caracter(self):
+        ruta = self.guardar(png_de_prueba(imagen(64)))
+        lineas = apofis.portada(ruta, color=True)
+        self.assertEqual(len(lineas), 16)
+        self.assertTrue(all(linea.count("▀") == 32 for linea in lineas))
+        r, g, b = imagen(64)[0][0]
+        self.assertIn(f"38;2;{r};{g};{b}m", lineas[0])
+
+    def test_sin_color_o_sin_icono_no_hay_portada(self):
+        ruta = self.guardar(png_de_prueba(imagen(64)))
+        self.assertEqual(apofis.portada(ruta, color=False), [])
+        self.assertEqual(apofis.portada(Path(self.carpeta.name) / "no-existe.png", color=True), [])
+
+    def test_limpiar_quita_colores(self):
+        self.assertEqual(apofis.limpiar("\x1b[33mTPS: \x1b[32m20.0\x1b[0m §aok\n"), "TPS: 20.0 ok")
+
+    def test_nombres_de_jugador(self):
+        for nombre in ("4mnesia8476", "Steve", "a_b"):
+            self.assertTrue(apofis.NOMBRE_VALIDO.match(nombre), nombre)
+        for nombre in ("ab", "x" * 17, "a b", "x;rm -rf", "ñandú"):
+            self.assertFalse(apofis.NOMBRE_VALIDO.match(nombre), nombre)
+
+    def test_solo_los_comandos_interactivos_usan_el_teclado(self):
+        cfg = apofis.normalizar_config(CONFIG_MINIMA)
+        with mock.patch.object(apofis.subprocess, "run") as run:
+            apofis.remoto(cfg, "docker compose ps", capturar=True)
+            self.assertIs(run.call_args.kwargs["stdin"], subprocess.DEVNULL)
+            apofis.remoto(cfg, "docker compose logs -f mc", interactivo=True)
+            self.assertIsNone(run.call_args.kwargs["stdin"])
+
+    def test_sin_comando_abre_el_menu(self):
+        self.assertIsNone(apofis.crear_parser().parse_args([]).comando)
+        args = apofis.crear_parser().parse_args(["restart", "--aviso", "0"])
+        self.assertEqual(args.aviso, 0)
+        self.assertIs(args.func, apofis.cmd_restart)
+
+    def navegar(self, teclas, cfg=None, stdout_remoto=""):
+        """Recorre el menú con las teclas dadas; devuelve la salida y las llamadas al server."""
+        cfg = cfg or apofis.normalizar_config(CONFIG_MINIMA)
+        respuesta = subprocess.CompletedProcess([], 0, stdout=stdout_remoto, stderr="")
+        salida = io.StringIO()
+        with mock.patch("builtins.input", side_effect=teclas), \
+                mock.patch.object(apofis, "remoto", return_value=respuesta) as remoto, \
+                mock.patch("sys.stdout", salida):
+            apofis.menu(cfg)
+        return salida.getvalue(), [llamada.args[1] for llamada in remoto.call_args_list]
+
+    def test_menu_muestra_la_direccion_para_los_amigos(self):
+        salida, llamadas = self.navegar(["4", "1", "", "0", "0"], stdout_remoto="nombre.joinmc.link\n")
+        self.assertIn("Dirección para tus amigos: nombre.joinmc.link", salida)
+        self.assertIn("DIRECCION_PUBLICA", llamadas[0])
+
+    def test_menu_valida_el_nombre_antes_de_mandarlo(self):
+        salida, llamadas = self.navegar(["2", "3", "x;rm -rf /", "", "0", "0"])
+        self.assertIn("Nombre no válido", salida)
+        self.assertEqual(llamadas, [])
+
+    def test_menu_anade_a_la_whitelist(self):
+        salida, llamadas = self.navegar(["2", "3", "Steve", "", "0", "0"], stdout_remoto="Added Steve\n")
+        self.assertEqual(llamadas, ["docker compose exec -T mc rcon-cli 'whitelist add Steve'"])
+        self.assertIn("Added Steve", salida)
+
+    def test_menu_opcion_no_valida_y_fin_de_entrada(self):
+        salida, _ = self.navegar(["9", "", EOFError()])
+        self.assertIn("Opción no válida", salida)
+
+    def test_menu_local_no_ofrece_opciones_de_la_pc_del_admin(self):
+        salida, _ = self.navegar(["1", "0", "3", "0", "0"], cfg=apofis.normalizar_config({"Host": "local"}))
+        self.assertNotIn("Wake-on-LAN", salida)
+        self.assertNotIn("Traer el último backup", salida)
+        self.assertIn("en la PC del server", salida)
 
 
 class TestWakeOnLan(unittest.TestCase):

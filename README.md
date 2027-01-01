@@ -26,8 +26,10 @@ El server no publica ningún puerto: los jugadores entran por el túnel de playi
 
 | Comando | Qué hace |
 |---|---|
+| `apofis` | **Menú interactivo** con la botella en la portada: servidor, jugadores, mundo y backups, y red. Solo opera; la configuración sigue yendo por PR |
 | `apofis start` | Despierta la PC si está apagada (Wake-on-LAN, si configuraste la MAC), levanta el stack y espera a que Paper esté listo |
 | `apofis stop` | Avisa en el chat (30 s, ajustable con `--aviso`), hace un backup final, **lo copia a tu PC** y apaga el server. Con `--apagar-pc` apaga también la PC |
+| `apofis restart` | Avisa en el chat (30 s, ajustable con `--aviso`) y reinicia el server |
 | `apofis status` | Estado, jugadores, TPS, RAM, tamaño del mundo, disco libre, último backup y túnel |
 | `apofis console` | Terminal del server: el log en vivo y, debajo, tus comandos (sin `/`). Sal con `exit` o Ctrl+C; el server sigue encendido |
 | `apofis logs` | Logs del server en vivo |
