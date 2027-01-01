@@ -87,6 +87,9 @@ comprobar "view-distance" "$(propiedad view-distance)" "10"
 comprobar "simulation-distance" "$(propiedad simulation-distance)" "8"
 comprobar "spawn-protection" "$(propiedad spawn-protection)" "0"
 comprobar "max-players" "$(propiedad max-players)" "20"
+# Ícono de la lista de servidores (#72): la imagen lo copia a data/; el PNG debe medir 64x64
+comprobar "ícono del server en 64x64 (#72)" \
+  "$(docker compose exec -T mc od -An -tu1 -j16 -N8 /data/server-icon.png 2>/dev/null | tr -s ' ' | sed 's/^ //')" "0 0 0 64 0 0 0 64"
 # En 26.3 el PvP es también una regla de juego, y es la que manda
 comprobar "regla de juego pvp (#11)" "$(rcon gamerule pvp | grep -oE '(true|false)$')" "true"
 comprobar "puertos publicados en el host (ADR-006)" "$(docker port "$(docker compose ps -q mc)")" ""
