@@ -29,7 +29,7 @@ Pide tu contraseña de sudo y hace por ti los pasos 1, 2 y 4 de esta guía, y la
 | Muestra CPU, RAM, discos, red, IP, MAC y si la PC admite Wake-on-LAN (paso 1) | Parar, mover ni tocar el otro server |
 | Instala SSH, y Docker desde el repositorio oficial si falta (paso 2) | Publicar puertos |
 | Activa las actualizaciones de seguridad automáticas (paso 7) | Cambiar la configuración de SSH o el firewall: eso va a mano, después de entrar con clave (paso 7) |
-| Crea `.env` (zona horaria y memoria según la RAM), la contraseña de RCON (paso 4) y el comando `apofis` en el server | Poner la clave de playit ni arrancar el server |
+| Crea `.env` (zona horaria y memoria según la RAM), la contraseña de RCON (paso 4), el comando `apofis` en el server y la actualización nocturna ([ACTUALIZACIONES.md](ACTUALIZACIONES.md)) | Poner la clave de playit ni arrancar el server |
 
 Se puede repetir sin peligro: no reinstala Docker ni cambia un `.env` o una contraseña que ya existan. Al terminar muestra la IP para conectarte por SSH y lo que falta. Si responde `git: command not found`, instala git antes: `sudo apt-get install -y git`.
 

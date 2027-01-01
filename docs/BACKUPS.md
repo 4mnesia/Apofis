@@ -45,7 +45,7 @@ mkdir -p ~/apofis-guardadas
 cp backups/latest.tar.zst ~/apofis-guardadas/antes-de-X.tar.zst
 ```
 
-Dentro de `backups/` no sirve: la limpieza deja solo el archivo `.tar.zst` más reciente, se llame como se llame. Las copias de `~/apofis-guardadas` se quedan hasta que las borres tú.
+Dentro de `backups/` no sirve: la limpieza deja solo el archivo `.tar.zst` más reciente, se llame como se llame. Las copias de `~/apofis-guardadas` se quedan hasta que las borres tú. `apofis actualizar` guarda ahí `antes-de-actualizar.tar.zst` antes de cada actualización que reinicia ([ACTUALIZACIONES.md](ACTUALIZACIONES.md)).
 
 Para guardar más copias, sube `PRUNE_BACKUPS_COUNT` en `docker-compose.yml` y `MaxCopiasLocales` en `~/.apofis.json`.
 

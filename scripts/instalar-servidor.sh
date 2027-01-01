@@ -144,6 +144,11 @@ fi
 mkdir -p "$HOME/.local/bin"
 ln -sf "$DIR/scripts/apofis" "$HOME/.local/bin/apofis"
 echo "   Comando apofis disponible en el server (desde la próxima sesión)"
+# Actualización nocturna (#80, ADR-009): 08:00 UTC, las 05:00 en Chile en verano. Solo
+# reinicia si no hay nadie jugando; la salida va al journal
+tarea="0 8 * * * \"$DIR/scripts/apofis\" actualizar --solo-sin-jugadores 2>&1 | logger -t apofis-actualizar"
+(crontab -l 2>/dev/null | grep -v 'apofis-actualizar' || true; echo "$tarea") | crontab -
+echo "   Actualización nocturna programada (ver: journalctl -t apofis-actualizar)"
 
 paso "Listo"
 echo "   Para seguir desde tu PC, conéctate con:  ssh $YO@$IP"

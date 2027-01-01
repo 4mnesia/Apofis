@@ -11,7 +11,7 @@ Cómo se mantiene al día el server sin perder el control (RF-01, RF-23, ADR-008
 | **Imágenes Docker** (server, backups, playit) y acciones de la CI | Dependabot abre un PR `chore(deps)` | Tú, al fusionar el PR |
 | **Plugins** | A mano: PR que cambia su ID en `MODRINTH_PROJECTS` ([CONFIGURACION §6](CONFIGURACION.md)) | Tú |
 
-En todos los casos lo fusionado a `main` hay que aplicarlo en el server: `git pull && docker compose up -d`, desde la carpeta del repo en la PC del server.
+Lo fusionado a `main` llega solo al server cada madrugada ([abajo](#cómo-llega-al-server)).
 
 ## El workflow Paper
 
@@ -38,6 +38,22 @@ GitHub no lanza la CI en los PR que crea un workflow con su token automático (`
 
 Los PR y commits salen a tu nombre, como el resto del repo. Para renovarlo, repite los pasos y vuelve a ejecutar `gh secret set`.
 
+## Cómo llega al server
+
+Cada día a las **08:00 UTC** (las 05:00 en Chile en verano), una tarea de `cron` de la PC del server ejecuta `apofis actualizar --solo-sin-jugadores` (#80, ADR-009):
+
+1. Trae los cambios de `main`. Si no hay nada nuevo, termina.
+2. Si el repo del server tiene cambios locales, no toca nada y avisa.
+3. Si solo cambiaron scripts o documentación, los trae y no reinicia.
+4. Si cambió `docker-compose.yml` o `config/` y el server está encendido:
+   - con alguien conectado, lo deja para la noche siguiente;
+   - sin nadie, hace un backup, guarda una copia en `~/apofis-guardadas/antes-de-actualizar.tar.zst` (se reemplaza en cada actualización) y recrea el stack.
+5. Si el server está apagado, trae los cambios pero no lo enciende: se aplican al encenderlo.
+
+Para ver qué hizo: `journalctl -t apofis-actualizar` en la PC del server. Para aplicarlo al momento, desde tu PC o desde el server: `apofis actualizar`, o **Servidor → Actualizar** en el menú. Sin `--solo-sin-jugadores` reinicia aunque haya gente, así que avisa antes.
+
+La tarea la instala `scripts/instalar-servidor.sh`. Para quitarla: `crontab -e` en la PC del server y borra la línea de `apofis-actualizar`.
+
 ## Fusionar una actualización
 
 Cuando el PR tenga la CI en verde:
@@ -46,4 +62,4 @@ Cuando el PR tenga la CI en verde:
 gh pr merge <número> --squash --delete-branch
 ```
 
-Si la prueba de arranque falla, no lo fusiones: el issue queda abierto para revisar qué cambió en esa build.
+Si la prueba de arranque falla, no lo fusiones: el issue queda abierto para revisar qué cambió en esa build. Si algo sale mal después de aplicarla, la copia de `~/apofis-guardadas/antes-de-actualizar.tar.zst` se restaura como cualquier backup ([BACKUPS.md](BACKUPS.md#restaurar)), y se revierte el PR.
