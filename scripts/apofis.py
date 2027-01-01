@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""CLI de administración de Apofis: opera el server por SSH (issues #10, #46 y #54).
+"""CLI de administración de Apofis (issues #10, #46, #54 y #70).
 
-Funciona igual en Windows, Linux y macOS. Requiere Python 3.10 o posterior (solo la
-biblioteca estándar) y el cliente OpenSSH (ssh y scp). La configuración se lee de
-~/.apofis.json (plantilla: scripts/apofis.config.example.json).
+Desde la PC del admin opera el server por SSH: funciona igual en Windows, Linux y macOS,
+con Python 3.10 o posterior (solo la biblioteca estándar) y el cliente OpenSSH (ssh y
+scp). La configuración se lee de ~/.apofis.json (plantilla:
+scripts/apofis.config.example.json).
+
+En la propia PC del server funciona sin configuración: usa Docker directamente.
 """
 
 from __future__ import annotations
@@ -11,9 +14,11 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import posixpath
 import re
 import shlex
+import shutil
 import socket
 import subprocess
 import sys
@@ -21,6 +26,8 @@ import time
 from pathlib import Path
 
 RUTA_CONFIG = Path.home() / ".apofis.json"
+# Carpeta del repo en la que está esta CLI
+REPO = Path(__file__).resolve().parent.parent
 
 # Estado del server en un solo viaje por SSH (ver comando_script).
 ESTADO_REMOTO = r"""
@@ -39,6 +46,19 @@ tunel=$(docker compose ps -a --format '{{.State}}' tunnel 2>/dev/null | head -1)
 echo "Túnel:     ${tunel:-no creado}"
 """
 
+# Terminal del server (#70): el log en vivo y, debajo, los comandos por RCON. Así se ven
+# también las respuestas que algunos plugins (LuckPerms, spark) escriben en el log en
+# lugar de devolverlas por RCON. El log va en segundo plano, donde bash le da una entrada
+# estándar vacía, para no quitarle el teclado a rcon-cli.
+CONSOLA = r"""
+echo "Terminal de Apofis: escribe comandos sin '/'. Para salir: exit o Ctrl+C (el server sigue encendido)."
+docker compose logs -f --tail 20 --no-log-prefix mc &
+logs=$!
+trap 'kill $logs 2>/dev/null' EXIT
+sleep 1
+docker compose exec mc rcon-cli
+"""
+
 # Nombre de las copias que crea itzg/mc-backup: world-AAAAMMDD-HHMMSS.tar.zst
 PATRON_COPIA = re.compile(r"^.+-\d{8}-\d{6}\.(tar\.zst|tar\.gz|tgz)$")
 
@@ -51,15 +71,21 @@ class ErrorApofis(Exception):
 
 
 def normalizar_config(datos: dict, origen: str = "la configuración") -> dict:
-    """Valida el JSON de configuración y aplica los valores por defecto."""
-    faltan = [campo for campo in ("Host", "Usuario", "RutaRepo") if not datos.get(campo)]
+    """Valida el JSON de configuración y aplica los valores por defecto.
+
+    Con "Host": "local" la CLI corre en la propia PC del server y no usa SSH.
+    """
+    local = datos.get("Host") == "local"
+    obligatorios = ("Host",) if local else ("Host", "Usuario", "RutaRepo")
+    faltan = [campo for campo in obligatorios if not datos.get(campo)]
     if faltan:
         raise ErrorApofis(f"Faltan campos en {origen}: {', '.join(faltan)}")
     carpeta = datos.get("CarpetaBackups") or str(Path.home() / "apofis-backups")
     return {
+        "local": local,
         "host": datos["Host"],
-        "usuario": datos["Usuario"],
-        "ruta_repo": datos["RutaRepo"],
+        "usuario": datos.get("Usuario") or "",
+        "ruta_repo": datos.get("RutaRepo") or str(REPO),
         "puerto": int(datos.get("Puerto") or 22),
         "mac": datos.get("Mac") or "",
         "broadcast": datos.get("Broadcast") or "255.255.255.255",
@@ -68,8 +94,17 @@ def normalizar_config(datos: dict, origen: str = "la configuración") -> dict:
     }
 
 
-def cargar_config(ruta: Path = RUTA_CONFIG) -> dict:
+def en_el_server(repo: Path = REPO, sistema: str = os.name) -> bool:
+    """La CLI corre en la propia PC del server: Linux, el repo con su .env y Docker."""
+    return (sistema == "posix" and (repo / "docker-compose.yml").is_file()
+            and (repo / ".env").is_file() and shutil.which("docker") is not None)
+
+
+def cargar_config(ruta: Path = RUTA_CONFIG, repo: Path = REPO) -> dict:
     if not ruta.exists():
+        # En la PC del server no hace falta configurar nada: se opera en local (#70)
+        if en_el_server(repo):
+            return normalizar_config({"Host": "local", "RutaRepo": str(repo)})
         raise ErrorApofis(
             f"No existe {ruta}. Copia scripts/apofis.config.example.json a esa ruta y ajusta los valores."
         )
@@ -95,15 +130,27 @@ def comando_ssh(cfg: dict, bash: str, interactivo: bool = False) -> list[str]:
     return ["ssh", "-p", str(cfg["puerto"]), *opciones, destino(cfg), remoto]
 
 
+def comando_servidor(cfg: dict, bash: str, interactivo: bool = False) -> list[str]:
+    """Comando que ejecuta `bash` en la carpeta del repo del server: por SSH desde la PC
+    del admin, o directamente si la CLI corre en el propio server (#70)."""
+    if cfg["local"]:
+        return ["bash", "-c", f"cd {shlex.quote(cfg['ruta_repo'])} && {bash}"]
+    return comando_ssh(cfg, bash, interactivo)
+
+
+def exigir_pc_admin(cfg: dict, que: str) -> None:
+    if cfg["local"]:
+        raise ErrorApofis(f"{que} se hace desde tu PC de administración, no desde el server.")
+
+
 def ejecutar(argumentos: list[str], capturar: bool = False) -> subprocess.CompletedProcess:
     try:
         return subprocess.run(
             argumentos, capture_output=capturar, text=True, encoding="utf-8", errors="replace"
         )
     except FileNotFoundError as error:
-        raise ErrorApofis(
-            f"No se encontró '{argumentos[0]}'. Instala el cliente OpenSSH (ssh y scp)."
-        ) from error
+        pista = " Instala el cliente OpenSSH (ssh y scp)." if argumentos[0] in ("ssh", "scp") else ""
+        raise ErrorApofis(f"No se encontró '{argumentos[0]}'.{pista}") from error
 
 
 def comando_script(script: str) -> str:
@@ -118,10 +165,12 @@ def comando_script(script: str) -> str:
 
 
 def remoto(cfg: dict, bash: str, interactivo: bool = False, capturar: bool = False):
-    return ejecutar(comando_ssh(cfg, bash, interactivo), capturar)
+    return ejecutar(comando_servidor(cfg, bash, interactivo), capturar)
 
 
 def ssh_disponible(cfg: dict) -> bool:
+    if cfg["local"]:
+        return True
     argumentos = ["ssh", "-p", str(cfg["puerto"]), "-o", "BatchMode=yes",
                   "-o", "ConnectTimeout=5", destino(cfg), "true"]
     return ejecutar(argumentos, capturar=True).returncode == 0
@@ -177,6 +226,7 @@ def plan_poda(locales: list[str], maximo: int) -> list[str]:
 
 def descargar_backups(cfg: dict) -> None:
     """Copia a la PC de administración los backups nuevos del server (RF-15, #46)."""
+    exigir_pc_admin(cfg, "Copiar los backups a tu PC")
     listado = remoto(cfg, "ls -1 backups/ 2>/dev/null", capturar=True)
     if listado.returncode != 0:
         raise ErrorApofis("No se pudo listar backups/ en el server.")
@@ -226,6 +276,7 @@ def mostrar_estado(cfg: dict) -> None:
 
 
 def cmd_wake(cfg: dict, _args) -> None:
+    exigir_pc_admin(cfg, "Encender la PC con Wake-on-LAN")
     if not cfg["mac"]:
         raise ErrorApofis("Falta el campo 'Mac' en la configuración para usar Wake-on-LAN.")
     enviar_wol(cfg["mac"], cfg["broadcast"])
@@ -262,11 +313,14 @@ def cmd_stop(cfg: dict, args) -> None:
     print("Backup final...")
     if remoto(cfg, "docker compose exec -T backup backup now").returncode != 0:
         print("Aviso: el backup final falló; se apaga igualmente (queda el último backup horario).")
-    print("Copiando los backups a esta PC...")
-    try:
-        descargar_backups(cfg)
-    except ErrorApofis as error:
-        print(f"Aviso: {error}")
+    if cfg["local"]:
+        print("El backup queda en backups/. Para copiarlo a tu PC: apofis backups desde ahí.")
+    else:
+        print("Copiando los backups a esta PC...")
+        try:
+            descargar_backups(cfg)
+        except ErrorApofis as error:
+            print(f"Aviso: {error}")
     print("Apagando (Paper guarda el mundo al cerrar)...")
     if remoto(cfg, "docker compose down").returncode != 0:
         raise ErrorApofis("docker compose down falló. Revisa: apofis logs")
@@ -281,7 +335,7 @@ def cmd_status(cfg: dict, _args) -> None:
 
 
 def cmd_console(cfg: dict, _args) -> None:
-    remoto(cfg, "docker compose exec mc rcon-cli", interactivo=True)
+    remoto(cfg, comando_script(CONSOLA), interactivo=True)
 
 
 def cmd_logs(cfg: dict, _args) -> None:
@@ -320,7 +374,8 @@ def cmd_pregenerar(cfg: dict, args) -> None:
 
 def crear_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="apofis", description="Administra el server de Minecraft Apofis por SSH."
+        prog="apofis",
+        description="Administra el server de Minecraft Apofis: por SSH desde tu PC, o en el propio server.",
     )
     sub = parser.add_subparsers(dest="comando", required=True, metavar="comando")
     sub.add_parser("start", help="enciende la PC si hace falta, levanta el stack y espera a Paper").set_defaults(func=cmd_start)
@@ -329,7 +384,7 @@ def crear_parser() -> argparse.ArgumentParser:
     stop.add_argument("--apagar-pc", action="store_true", help="apaga también la PC del server")
     stop.set_defaults(func=cmd_stop)
     sub.add_parser("status", help="estado, jugadores, TPS, RAM, mundo, disco, backup y túnel").set_defaults(func=cmd_status)
-    sub.add_parser("console", help="consola del server (RCON)").set_defaults(func=cmd_console)
+    sub.add_parser("console", help="terminal del server: log en vivo y comandos (RCON)").set_defaults(func=cmd_console)
     sub.add_parser("logs", help="logs del server en vivo").set_defaults(func=cmd_logs)
     sub.add_parser("backup", help="backup manual inmediato en el server").set_defaults(func=cmd_backup)
     sub.add_parser("backups", help="copia a esta PC los backups nuevos del server").set_defaults(func=cmd_backups)
@@ -347,7 +402,8 @@ def main(argv: list[str] | None = None) -> int:
     # Salida en UTF-8 en todos los sistemas, también cuando va por una tubería en Windows
     for flujo in (sys.stdout, sys.stderr):
         if hasattr(flujo, "reconfigure"):
-            flujo.reconfigure(encoding="utf-8")
+            # line_buffering: cada línea sale al momento, en orden con la de docker
+            flujo.reconfigure(encoding="utf-8", line_buffering=True)
     args = crear_parser().parse_args(argv)
     try:
         args.func(cargar_config(), args)

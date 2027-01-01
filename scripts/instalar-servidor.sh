@@ -140,6 +140,10 @@ else
   (umask 077 && openssl rand -base64 24 > secrets/rcon_password)
   echo "   Contraseña de RCON generada en secrets/rcon_password"
 fi
+# Comando apofis en el server (#70). Ubuntu añade ~/.local/bin al PATH al iniciar sesión
+mkdir -p "$HOME/.local/bin"
+ln -sf "$DIR/scripts/apofis" "$HOME/.local/bin/apofis"
+echo "   Comando apofis disponible en el server (desde la próxima sesión)"
 
 paso "Listo"
 echo "   Para seguir desde tu PC, conéctate con:  ssh $YO@$IP"
