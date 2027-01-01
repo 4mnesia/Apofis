@@ -1,0 +1,39 @@
+name: Paper
+
+# Propone por PR cada build estable nueva de Paper y avisa con un issue cuando hay una
+# versión nueva de Minecraft (#78, ADR-008). Guía: docs/ACTUALIZACIONES.md
+on:
+  schedule:
+    - cron: "17 9 * * *"  # todos los días a las 09:17 UTC (06:17 en Chile en verano)
+  workflow_dispatch:
+    inputs:
+      simular:
+        description: "Solo mostrar lo que haría, sin abrir issues ni PR"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: paper
+  cancel-in-progress: false
+
+jobs:
+  buscar:
+    name: buscar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Buscar versiones nuevas de Paper
+        env:
+          # Con el token del admin el PR lanza la CI; con el GITHUB_TOKEN no, así que sin
+          # ACTUALIZADOR_TOKEN solo se abre el issue
+          GH_TOKEN: ${{ secrets.ACTUALIZADOR_TOKEN || secrets.GITHUB_TOKEN }}
+          PUEDE_ABRIR_PR: ${{ secrets.ACTUALIZADOR_TOKEN != '' }}
+          SIMULAR: ${{ inputs.simular && '1' || '' }}
+        run: python3 .github/scripts/buscar_paper.py
