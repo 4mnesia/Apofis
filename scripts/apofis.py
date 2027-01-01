@@ -484,19 +484,26 @@ def leer_png(ruta: Path) -> list[list[tuple[int, int, int]]] | None:
 
 
 def portada(ruta: Path = ICONO, lado: int = 32, color: bool | None = None) -> list[str]:
-    """El ícono del server (#72) dibujado en la terminal: cada ▀ pinta dos píxeles."""
+    """El ícono del server (#72) dibujado en la terminal: cada ▀ pinta dos píxeles.
+
+    Al reducir la imagen promedia cada bloque de píxeles, para que una foto se vea suave (#76).
+    """
     pixeles = leer_png(ruta)
     if not (con_color() if color is None else color) or not pixeles:
         return []
     paso = min(len(pixeles), len(pixeles[0])) // lado
     if paso < 1:
         return []
+    def media(fila: int, columna: int) -> tuple[int, int, int]:
+        bloque = [pixeles[fila * paso + dy][columna * paso + dx] for dy in range(paso) for dx in range(paso)]
+        return tuple(sum(p[i] for p in bloque) // len(bloque) for i in range(3))
+
     lineas = []
     for y in range(0, lado, 2):
         celdas = []
         for x in range(lado):
-            r1, g1, b1 = pixeles[y * paso][x * paso]
-            r2, g2, b2 = pixeles[(y + 1) * paso][x * paso]
+            r1, g1, b1 = media(y, x)
+            r2, g2, b2 = media(y + 1, x)
             celdas.append(f"{ESC}38;2;{r1};{g1};{b1}m{ESC}48;2;{r2};{g2};{b2}m▀")
         lineas.append("".join(celdas) + f"{ESC}0m")
     return lineas

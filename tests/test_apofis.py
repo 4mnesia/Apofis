@@ -210,8 +210,10 @@ class TestMenu(unittest.TestCase):
         lineas = apofis.portada(ruta, color=True)
         self.assertEqual(len(lineas), 16)
         self.assertTrue(all(linea.count("▀") == 32 for linea in lineas))
-        r, g, b = imagen(64)[0][0]
-        self.assertIn(f"38;2;{r};{g};{b}m", lineas[0])
+        # Cada celda promedia un bloque de 2x2 píxeles (#76)
+        bloque = [imagen(64)[y][x] for y in (0, 1) for x in (0, 1)]
+        r, g, b = (sum(p[i] for p in bloque) // 4 for i in range(3))
+        self.assertTrue(lineas[0].startswith(f"\x1b[38;2;{r};{g};{b}m"))
 
     def test_sin_color_o_sin_icono_no_hay_portada(self):
         ruta = self.guardar(png_de_prueba(imagen(64)))
