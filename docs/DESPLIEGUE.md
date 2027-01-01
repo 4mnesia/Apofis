@@ -133,32 +133,23 @@ Desde tu PC: `apofis status`. Debe mostrar el estado `running (healthy)`, el TPS
 - [ ] El otro server sigue funcionando igual que antes
 - [ ] Las pruebas en el juego de #39 (claims, homes, rollback, PvP, cliente 26.4.1)
 
-## 7. Seguridad mínima (#4)
+## 7. Seguridad y disco (#4, #84)
 
-Hazlo **después** de comprobar que entras con la clave (`ssh apofis true`), para no quedarte fuera.
-
-**SSH solo con clave:**
+Hazlo **después** de comprobar que entras con la clave (`ssh apofis true`), para no quedarte fuera. Un solo comando, que se puede repetir sin peligro:
 
 ```sh
-sudo nano /etc/ssh/sshd_config.d/50-apofis.conf    # escribe: PasswordAuthentication no
-sudo systemctl reload ssh
+ssh -t apofis "sudo bash ~/apofis/scripts/asegurar-servidor.sh"    # desde tu PC; pide tu contraseña de sudo
 ```
 
-Antes de cerrar la sesión actual, comprueba desde otra terminal que `ssh apofis true` sigue entrando.
+| Paso | Qué hace |
+|---|---|
+| **Disco** | Amplía `/` con todo el espacio libre del grupo LVM, en caliente (`lvextend -r`). El instalador de Ubuntu deja la mitad del disco sin asignar. El disco de 1 TB no se toca |
+| **SSH** | Solo claves y sin entrar como root (`/etc/ssh/sshd_config.d/10-apofis.conf`). Va antes que `50-cloud-init.conf`, que dejaba la contraseña activa. Si tu usuario no tiene ninguna clave autorizada, no lo cambia |
+| **Firewall** (`ufw`) | Entrante cerrado, salvo el SSH desde tu red, el 25565 desde tu red (para el otro server) y todo lo que llega por Tailscale. Apofis no necesita reglas: no publica puertos y el túnel sale hacia playit. Lo que solo escucha en `127.0.0.1` no se ve afectado |
+| **fail2ban** | Bloquea temporalmente las IP que fuerzan el SSH. Nunca bloquea tu red ni Tailscale |
 
-**Actualizaciones de seguridad automáticas:**
+Al terminar, comprueba desde tu PC que `ssh apofis true` sigue entrando. Si no entraras, en la PC del server con teclado y pantalla: `sudo ufw disable`.
 
-```sh
-sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades
-```
+**Queda a mano:** reservar la IP de la PC del server en el router (DHCP estático), para que no cambie.
 
-**Firewall (`ufw`), con cuidado por el otro server:**
-
-```sh
-sudo ss -tlnup                                     # qué puertos escuchan ahora (anota los del otro server)
-sudo ufw allow from 192.168.100.0/24 to any port 22 proto tcp     # SSH solo desde tu red
-# sudo ufw allow <puerto-del-otro-server>          # si el otro server recibe jugadores por un puerto
-sudo ufw enable
-```
-
-Apofis no necesita ninguna regla, porque no abre puertos. Si tu red no es `192.168.100.x`, ajusta la regla de SSH. Ojo: los puertos que publica Docker no los filtra `ufw`. Si el otro server corre en Docker, `ufw` no lo afecta; si corre con Java directo, sí.
+**Otras PCs o celulares** que entraban por SSH con contraseña necesitan una clave (paso 3). Los usuarios del grupo `equipo` ya entraban solo con clave.
