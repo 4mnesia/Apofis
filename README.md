@@ -62,4 +62,4 @@ El server no publica ningún puerto: los jugadores entran por el túnel de playi
 | Actualizar a lo último de `main` | Solo, cada madrugada. Al momento: `apofis actualizar` |
 | Restaurar un backup | [docs/BACKUPS.md](docs/BACKUPS.md) |
 | Dar rango de mod a alguien | `apofis console` → `lp user <nombre> parent add mod` |
-| Añadir a alguien a la whitelist | `apofis console` → `whitelist add <nombre>` |
+| Expulsar o banear a alguien | Menú `apofis` → Jugadores, o `apofis console` → `kick <nombre>` / `ban <nombre>`. No uses `ban-ip`: sin Proxy Protocol, todos los jugadores llegan con la misma IP |

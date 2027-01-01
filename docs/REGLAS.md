@@ -9,7 +9,7 @@
 - **Al morir sueltas tu inventario.** Con `/back` puedes volver al lugar donde moriste, pero si otro jugador llega antes, se lo puede llevar.
 - **El mundo no tiene borde.**
 - **Para saltar la noche basta con que duerma el 30 %** de los conectados.
-- **Solo pueden entrar las personas de la whitelist.**
+- **Entra cualquiera que tenga la dirección**, con launcher oficial o no. Compártela solo con el grupo.
 
 ## Normas
 
@@ -23,6 +23,7 @@
    - **Opción B:** lo que no está reclamado se puede saquear. "Reclama lo tuyo o lo pierdes".
 7. **Huir de un combate desconectándote.** El server no lo castiga. ⚠️ A decidir si se considera trampa entre vosotros.
 8. **Sin máquinas de lag.** No construyas a propósito cosas que tumben el rendimiento. Para granjas muy grandes, consúltalo antes.
+9. **No uses el nombre de otro jugador.** El server no verifica las cuentas, así que hacerse pasar por otro es motivo de ban.
 
 ## Sanciones
 

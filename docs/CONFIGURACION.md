@@ -27,9 +27,10 @@ Valores iniciales del server. Los **técnicos** son una propuesta razonada. Los 
 
 | Propiedad | Valor | Defecto | Motivo |
 |---|---|---|---|
-| `online-mode` | `true` | `true` | RF-02: solo cuentas oficiales |
-| `white-list` | `true` | `false` | RF-02 |
-| `enforce-whitelist` | `true` | `false` | Expulsa al momento a quien se quite de la lista |
+| `online-mode` | `false` | `true` | RF-02, ADR-010: entran launchers no oficiales. Nada verifica quién es cada jugador, así que nadie tiene OP por nombre (`OPS` vacío) |
+| `white-list` | `false` | `false` | RF-02, ADR-010: entra cualquiera que tenga la dirección |
+| `enforce-whitelist` | `false` | `false` | Sin efecto sin whitelist |
+| `enforce-secure-profile` | `false` | `true` | Sin `online-mode` no hay firma de chat; con `true`, los launchers no oficiales no podrían entrar |
 | `max-players` | `20` | `20` | Margen sobre los 15 previstos |
 | `view-distance` | `10` (`8` si la PC está en el mínimo de hardware) | `10` | Lo que ven los jugadores; cuesta sobre todo red y RAM |
 | `simulation-distance` | `8` | `10` | Lo que "funciona" alrededor de cada jugador (mobs, cultivos, redstone); es lo que más CPU consume. Se baja a `6` solo si spark muestra lag |

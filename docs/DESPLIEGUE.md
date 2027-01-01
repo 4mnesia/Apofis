@@ -33,7 +33,7 @@ Pide tu contraseña de sudo y hace por ti los pasos 1, 2 y 4 de esta guía, y la
 
 Se puede repetir sin peligro: no reinstala Docker ni cambia un `.env` o una contraseña que ya existan. Al terminar muestra la IP para conectarte por SSH y lo que falta. Si responde `git: command not found`, instala git antes: `sudo apt-get install -y git`.
 
-Después sigue en el paso 3 (clave SSH desde tu PC), y en el 4 solo te queda la clave de playit, `WHITELIST` y `OPS`. Luego, los pasos 5, 6 y 7.
+Después sigue en el paso 3 (clave SSH desde tu PC), y en el 4 solo te queda la clave de playit. Luego, los pasos 5, 6 y 7.
 
 ## 1. Revisar la PC (#2)
 
@@ -105,14 +105,14 @@ En la PC del server:
 cd ~
 git clone https://github.com/4mnesia/Apofis.git apofis
 cd apofis
-cp .env.example .env && nano .env          # TZ, MEMORY (paso 1), WHITELIST y OPS
+cp .env.example .env && nano .env          # TZ y MEMORY (paso 1); OPS vacío (ADR-010)
 mkdir -p secrets && chmod 700 secrets
 openssl rand -base64 24 > secrets/rcon_password && chmod 600 secrets/rcon_password
 nano secrets/playit_secret_key             # la clave del agente (docs/PLAYIT.md)
 chmod 600 secrets/playit_secret_key
 ```
 
-En `WHITELIST` van los nombres de perfil de Java de tus amigos, separados por comas, y en `OPS` el tuyo.
+El server está abierto (ADR-010): `WHITELIST` no se usa, y `OPS` se deja vacío, porque sin verificación de cuentas cualquiera podría usar el nombre de un OP. Se administra con `apofis console`.
 
 ## 5. Primer arranque
 

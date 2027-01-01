@@ -78,9 +78,11 @@ esperar_arranque
 echo "== 2. Configuración aplicada =="
 # minecraft:list porque EssentialsX reemplaza "list" con su propio formato
 comprobar "RCON responde" "$(rcon minecraft:list | grep -oE 'max of [0-9]+')" "max of 20"
-comprobar "white-list" "$(propiedad white-list)" "true"
-comprobar "enforce-whitelist" "$(propiedad enforce-whitelist)" "true"
-comprobar "online-mode" "$(propiedad online-mode)" "true"
+# Server abierto (ADR-010, #85): sin whitelist y con launchers no oficiales
+comprobar "white-list" "$(propiedad white-list)" "false"
+comprobar "enforce-whitelist" "$(propiedad enforce-whitelist)" "false"
+comprobar "online-mode" "$(propiedad online-mode)" "false"
+comprobar "enforce-secure-profile" "$(propiedad enforce-secure-profile)" "false"
 comprobar "difficulty" "$(propiedad difficulty)" "hard"
 comprobar "gamemode" "$(propiedad gamemode)" "survival"
 comprobar "view-distance" "$(propiedad view-distance)" "10"
